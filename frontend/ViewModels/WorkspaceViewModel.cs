@@ -1,7 +1,8 @@
 using System.Windows.Input;
 using FocusLab.Application.Abstractions;
 using Frontend.Services;
-
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 namespace Frontend.ViewModels;
 
 public class WorkspaceViewModel : ViewModelBase
@@ -44,7 +45,8 @@ public class WorkspaceViewModel : ViewModelBase
         ICatalogService catalog,
         IFilePickerService filePicker,
         IProcessLauncher launcher,
-        Action onLogout)
+        Action onLogout,
+        ILoggerFactory? loggerFactory = null)
     {
         _onLogout = onLogout ?? throw new ArgumentNullException(nameof(onLogout));
         _taskStore = taskStore ?? throw new ArgumentNullException(nameof(taskStore));
@@ -59,6 +61,9 @@ public class WorkspaceViewModel : ViewModelBase
         _currentPage = _dashboard;
         _taskStore.Changed += OnTasksChanged;
         _dashboard.EditTaskRequested += OpenEditTask;
+        _dashboard = new DashboardViewModel(
+        _taskStore, _timer, activity ?? throw new ArgumentNullException(nameof(activity)), _catalog,
+        filePicker, launcher, loggerFactory?.CreateLogger<DashboardViewModel>());
 
         var pages = new PageViewModelBase[] { _dashboard, _tasks, _calendar, _timer, _settings };
         foreach (var page in pages)

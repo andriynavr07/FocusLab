@@ -6,6 +6,8 @@ using System.Windows.Threading;
 using FocusLab.Application.Abstractions;
 using FocusLab.Application.Dto;
 using Frontend.Services;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Frontend.ViewModels;
 
@@ -33,6 +35,7 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
     private bool _activityDirty;
     private bool _disposed;
     private string _selectedPriorityFilter = "Усі пріоритети";
+    private readonly ILogger<DashboardViewModel> _logger;
 
     public DashboardViewModel(
         TaskBoardStore store,
@@ -40,9 +43,11 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
         IActivityService activity,
         ICatalogService catalog,
         IFilePickerService filePicker,
-        IProcessLauncher launcher)
+        IProcessLauncher launcher,
+        ILogger<DashboardViewModel>? logger = null)
         : base(store.Localizer)
     {
+        _logger = logger ?? NullLogger<DashboardViewModel>.Instance;
         _store = store;
         _doneToday = new("Виконано сьогодні", "0 завдань", Localizer);
         _focusToday = new("Час фокусування", "0 хв", Localizer);

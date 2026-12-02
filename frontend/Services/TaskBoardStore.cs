@@ -5,6 +5,8 @@ using FocusLab.Application.Dto;
 using FocusLab.Domain.Enums;
 using Frontend.ViewModels;
 using TaskStatus = FocusLab.Domain.Enums.TaskStatus;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Frontend.Services;
 
@@ -26,19 +28,23 @@ public sealed class TaskBoardStore
     private readonly IDialogService _dialogs;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private bool _isLoading;
+    private readonly ILogger<TaskBoardStore> _logger;
 
     public TaskBoardStore(
         ITaskService service,
         IDialogService? dialogs = null,
         IAppClock? clock = null,
         TaskAttachmentStore? attachments = null,
-        ILocalizer? localizer = null)
+
+        ILocalizer? localizer = null,
+        ILogger<TaskBoardStore>? logger = null)        
     {
         _service = service;
         _dialogs = dialogs ?? new WpfDialogService();
         Clock = clock ?? AppClock.Instance;
         Localizer = localizer ?? UiPreferences.Instance;
         Attachments = attachments ?? new TaskAttachmentStore();
+        _logger = logger ?? NullLogger<TaskBoardStore>.Instance;
 
         Rows.CollectionChanged += (_, e) =>
         {
@@ -209,5 +215,9 @@ public sealed class TaskBoardStore
     private static TaskStatus ParseStatus(string status)
         => Enum.TryParse<TaskStatus>(status, out var parsed) ? parsed : TaskStatus.Todo;
 
-    private void ShowError(string title, Exception ex) => _dialogs.ShowError(title, ex);
+    private void ShowError(string title, Exception ex)
+    {
+        _logger.LogError(ex, "{Title}", title);
+        _dialogs.ShowError(title, ex);
+    }
 }
