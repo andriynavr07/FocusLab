@@ -1,13 +1,16 @@
-using System.Windows;
 using System.Windows.Input;
 using FocusLab.Application.Abstractions;
 using Frontend.Services;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Frontend.ViewModels;
 
 public class LoginViewModel : PageViewModelBase
 {
     private readonly IAuthService _auth;
+    private readonly IDialogService _dialogs;
+    private readonly ILogger<LoginViewModel> _logger;
     private readonly Action _onLoginSuccess;
     private string _email = string.Empty;
     private string _password = string.Empty;
@@ -57,10 +60,17 @@ public class LoginViewModel : PageViewModelBase
     public ICommand NavigateToRegisterCommand { get; }
     public ICommand ForgotPasswordCommand { get; }
 
-    public LoginViewModel(IAuthService auth, Action onLoginSuccess, ILocalizer localizer)
+    public LoginViewModel(
+        IAuthService auth,
+        Action onLoginSuccess,
+        ILocalizer localizer,
+        IDialogService? dialogs = null,
+        ILogger<LoginViewModel>? logger = null)
         : base(localizer)
     {
         _auth = auth;
+        _dialogs = dialogs ?? new WpfDialogService();
+        _logger = logger ?? NullLogger<LoginViewModel>.Instance;
         _onLoginSuccess = onLoginSuccess ?? throw new ArgumentNullException(nameof(onLoginSuccess));
         LoginCommand = new RelayCommand(
             async _ => await LoginAsync(),
@@ -69,11 +79,9 @@ public class LoginViewModel : PageViewModelBase
                  && !string.IsNullOrEmpty(Password));
         NavigateToRegisterCommand = new RelayCommand(_ => RegisterRequested?.Invoke());
         ForgotPasswordCommand = new RelayCommand(_ =>
-            MessageBox.Show(
+            _dialogs.ShowInfo(
                 Localizer.Translate("Відновлення пароля недоступне для локального акаунта."),
-                Localizer.Translate("Відновлення пароля"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Information));
+                Localizer.Translate("Відновлення пароля")));
     }
 
     private async Task LoginAsync()
@@ -92,7 +100,9 @@ public class LoginViewModel : PageViewModelBase
         }
         catch (Exception ex)
         {
-            ErrorMessage = $"{Localizer.Translate("Помилка входу")}: {ex.Message}";
+            // Подробиці (з текстом SQLite тощо) — лише в лог; користувач бачить зрозуміле повідомлення.
+            _logger.LogError(ex, "Не вдалося виконати вхід");
+            ErrorMessage = UserErrorMessages.DescribeSource(ex);
         }
         finally
         {

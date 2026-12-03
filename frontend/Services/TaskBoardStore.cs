@@ -65,6 +65,9 @@ public sealed class TaskBoardStore
 
     public ObservableCollection<TaskRow> Rows { get; } = new();
 
+    /// <summary>Діалоги, спільні для всіх сторінок: ViewModel-і показують помилки через них, а не через MessageBox.</summary>
+    public IDialogService Dialogs => _dialogs;
+
     public IAppClock Clock { get; }
 
     /// <summary>Мова інтерфейсу для всіх сторінок, що працюють із цим сховищем.</summary>

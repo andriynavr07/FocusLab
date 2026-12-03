@@ -8,7 +8,17 @@ public interface IDialogService
     /// <summary>Запитує підтвердження («Так» / «Ні») і повертає true, якщо користувач погодився.</summary>
     bool Confirm(string message, string title);
 
+    /// <summary>
+    /// Показує помилку: заголовок + зрозуміле повідомлення про <paramref name="ex"/> без технічних деталей
+    /// (див. <see cref="UserErrorMessages"/>). Деталі виняток має записати в лог викликач.
+    /// </summary>
     void ShowError(string title, Exception ex);
+
+    /// <summary>Попередження. <paramref name="message"/> і <paramref name="title"/> уже мають бути мовою інтерфейсу.</summary>
+    void ShowWarning(string message, string title);
+
+    /// <summary>Інформаційне повідомлення. Тексти вже мають бути мовою інтерфейсу.</summary>
+    void ShowInfo(string message, string title);
 }
 
 public sealed class WpfDialogService : IDialogService
@@ -17,8 +27,14 @@ public sealed class WpfDialogService : IDialogService
         => MessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
 
     public void ShowError(string title, Exception ex)
-        => MessageBox.Show($"{Translate(title)}:\n{Translate(UserMessage(ex))}", "FocusLab",
+        => MessageBox.Show($"{Translate(title)}:\n{UserErrorMessages.Describe(ex, UiPreferences.Instance)}", "FocusLab",
             MessageBoxButton.OK, MessageBoxImage.Error);
+
+    public void ShowWarning(string message, string title)
+        => MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+
+    public void ShowInfo(string message, string title)
+        => MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Information);
 
     private static string Translate(string text) => UiPreferences.Instance.Translate(text);
 
