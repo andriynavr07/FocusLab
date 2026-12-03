@@ -20,6 +20,33 @@ public class DatabaseInitializerTests
     }
 
     [Fact]
+    public async Task InitializeAsync_LogsAppliedMigrations_ThenUpToDate()
+    {
+        using var database = new TestDatabase();
+        var log = new ListLogger();
+
+        await DatabaseInitializer.InitializeAsync(database.Factory, logger: log);
+        log.Messages.Should().Contain(m => m.StartsWith("Застосовуємо міграції", StringComparison.Ordinal))
+            .And.Contain(m => m.StartsWith("Міграції застосовано", StringComparison.Ordinal));
+
+        log.Messages.Clear();
+        await DatabaseInitializer.InitializeAsync(database.Factory, logger: log);
+        log.Messages.Should().ContainSingle(m => m.Contains("міграцій для застосування немає", StringComparison.Ordinal));
+    }
+
+    private sealed class ListLogger : Microsoft.Extensions.Logging.ILogger
+    {
+        public List<string> Messages { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId,
+            TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => Messages.Add(formatter(state, exception));
+    }
+
+    [Fact]
     public async Task InitializeAsync_CalledTwice_DoesNotFail()
     {
         using var database = new TestDatabase();

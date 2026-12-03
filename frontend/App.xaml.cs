@@ -1,10 +1,10 @@
 using System.ComponentModel;
-using System.IO;
 using System.Windows;
 using FocusLab.Application.Abstractions;
 using FocusLab.Application.Focus;
 using FocusLab.Application.Services;
 using FocusLab.Infrastructure;
+using FocusLab.Infrastructure.Logging;
 using FocusLab.Infrastructure.Persistence;
 using FocusLab.Infrastructure.SystemServices;
 using Frontend.Services;
@@ -13,7 +13,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Serilog;
 
 namespace Frontend;
 
@@ -35,14 +34,17 @@ public partial class App : Application
             UiPreferences.Instance.Initialize(AppPaths.Root);
 
             _host = Host.CreateDefaultBuilder()
-                .UseSerilog((_, config) => config
-                    .MinimumLevel.Information()
-                    .MinimumLevel.Override("Microsoft", Serilog.Events.LogEventLevel.Warning)
-                    .WriteTo.File(
-                        Path.Combine(AppPaths.LogsDirectory, "focuslab-.log"),
-                        rollingInterval: RollingInterval.Day,
-                        retainedFileCountLimit: 7,
-                        outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}"))
+                .ConfigureLogging(logging =>
+                {
+                    // Console/Debug/EventLog з CreateDefaultBuilder у WPF ніхто не бачить — пишемо у файл.
+                    logging.ClearProviders();
+                    logging.AddFileLogging(new FileLoggingOptions(AppPaths.LogsDirectory)
+                    {
+#if DEBUG
+                        MinimumLevel = LogLevel.Debug,
+#endif
+                    });
+                })
                 .ConfigureServices(services =>
                 {
                     services.AddInfrastructure();
@@ -70,11 +72,22 @@ public partial class App : Application
 
             await _host.StartAsync();
 
+            var logger = _host.Services.GetRequiredService<ILogger<App>>();
+            logger.LogInformation("FocusLab запускається: версія {Version}, ОС {OS}",
+                typeof(App).Assembly.GetName().Version, Environment.OSVersion);
+
             var dbFactory = _host.Services.GetRequiredService<IDbContextFactory<AppDbContext>>();
-            await DatabaseInitializer.InitializeAsync(dbFactory);
+            await DatabaseInitializer.InitializeAsync(
+                dbFactory, logger: _host.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DatabaseInitializer)));
+
+            logger.LogInformation("FocusLab запущено");
         }
         catch (Exception ex)
         {
+            _host?.Services.GetService<ILogger<App>>()?.LogCritical(ex, "Не вдалося запустити застосунок");
+            _host?.Dispose();
+            _host = null;
+
             MessageBox.Show(
                 $"{UiPreferences.Instance.Translate("Не вдалося запустити застосунок")}:\n{ex.Message}",
                 "FocusLab",
@@ -170,8 +183,12 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _host?.Services.GetRequiredService<ILogger<App>>()
+            .LogInformation("FocusLab завершує роботу (код виходу {ExitCode})", e.ApplicationExitCode);
+
+        // Dispose хоста диспозить singleton-и, зокрема сторожовий таймер FocusTimerService,
+        // і закриває файловий логер (дописує буфер на диск).
         _host?.Dispose();
-        Log.CloseAndFlush();
         base.OnExit(e);
     }
 }

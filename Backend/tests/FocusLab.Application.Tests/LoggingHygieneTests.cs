@@ -35,7 +35,7 @@ public class LoggingHygieneTests
         {
             message.Should().NotContain(Password);
             message.Should().NotContain(Hash);
-            message.Should().NotContain(Email);   // повна пошта
+            message.Should().NotContain("@example.com");   // жодної частини пошти
         }
     }
 
@@ -51,14 +51,14 @@ public class LoggingHygieneTests
     }
 
     [Fact]
-    public async Task FailedLogin_LogsMaskedEmailOnly()
+    public async Task FailedLogin_DoesNotLogEmail()
     {
         _accounts.GetByEmailAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((Account?)null);
 
         await _sut.LoginAsync(Email, Password);
 
         AssertNoSecretsLogged();
-        _log.Messages.Should().Contain(m => m.Contains("o***@example.com"));
+        _log.Messages.Should().Contain(m => m.Contains("Невдалий вхід"));
     }
 
     [Theory]
