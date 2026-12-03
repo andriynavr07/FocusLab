@@ -21,7 +21,6 @@ public sealed class FocusTimerServiceTests
               .ReturnsForAnyArgs(Task.CompletedTask);
     }
 
-    /// <summary>Сторож вимкнено (InfiniteTimeSpan): тік викликається вручну, тести детерміновані.</summary>
     private FocusTimerService CreateSut(FocusSettings? settings = null)
     {
         _settings.Current.Returns(settings ?? new FocusSettings { AutoStartNext = false });
