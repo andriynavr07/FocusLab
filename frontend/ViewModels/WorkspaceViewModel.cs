@@ -1,8 +1,8 @@
 using System.Windows.Input;
 using FocusLab.Application.Abstractions;
 using Frontend.Services;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 namespace Frontend.ViewModels;
 
 public class WorkspaceViewModel : ViewModelBase

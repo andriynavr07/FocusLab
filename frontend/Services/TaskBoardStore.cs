@@ -4,9 +4,9 @@ using FocusLab.Application.Abstractions;
 using FocusLab.Application.Dto;
 using FocusLab.Domain.Enums;
 using Frontend.ViewModels;
-using TaskStatus = FocusLab.Domain.Enums.TaskStatus;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using TaskStatus = FocusLab.Domain.Enums.TaskStatus;
 
 namespace Frontend.Services;
 
@@ -37,7 +37,7 @@ public sealed class TaskBoardStore
         TaskAttachmentStore? attachments = null,
 
         ILocalizer? localizer = null,
-        ILogger<TaskBoardStore>? logger = null)        
+        ILogger<TaskBoardStore>? logger = null)
     {
         _service = service;
         _dialogs = dialogs ?? new WpfDialogService();
