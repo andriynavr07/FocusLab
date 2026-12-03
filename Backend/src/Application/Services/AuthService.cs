@@ -1,6 +1,5 @@
 using System.Net.Mail;
 using FocusLab.Application.Abstractions;
-using FocusLab.Application.Logging;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -60,8 +59,7 @@ public class AuthService : IAuthService
         await _accounts.UpdateAsync(account, ct);
 
         _current.SignIn(account.Id);
-        _logger.LogInformation("Реєстрація успішна: акаунт {AccountId}, пошта {Email}",
-            account.Id, LogSanitizer.MaskEmail(email));
+        _logger.LogInformation("Реєстрація успішна: акаунт {AccountId}", account.Id);
         return AuthResult.Ok();
     }
 
@@ -71,7 +69,7 @@ public class AuthService : IAuthService
 
         if (_limiter.IsLocked(email, out _))
         {
-            _logger.LogWarning("Вхід заблоковано (забагато спроб) для {Email}", LogSanitizer.MaskEmail(email));
+            _logger.LogWarning("Вхід заблоковано: забагато невдалих спроб");
             return AuthResult.Fail(TooManyAttemptsMessage);
         }
         var account = await _accounts.GetByEmailAsync(email, ct);
@@ -82,7 +80,8 @@ public class AuthService : IAuthService
         {
             _limiter.RegisterFailure(email);
             // Користувач бачить те саме повідомлення і для «немає пошти», і для «хибний пароль».
-            _logger.LogWarning("Невдалий вхід для {Email}", LogSanitizer.MaskEmail(email));
+            // Пошту не логуємо навіть замасковану: це персональні дані (CodeQL cs/exposure-of-private-information).
+            _logger.LogWarning("Невдалий вхід");
             return AuthResult.Fail("Невірна пошта або пароль.");
         }
         _limiter.Reset(email);
