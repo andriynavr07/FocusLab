@@ -3,7 +3,6 @@ bin/
 obj/
 [Dd]ebug/
 [Rr]elease/
-*.log
 
 ## IDE
 .vs/
@@ -15,11 +14,21 @@ obj/
 ## Тестові результати
 TestResults/
 CoverageReport/
+
+## Локальні БД (SQLite, у т.ч. dotnet ef design-time: focuslab.design.db)
 *.db
 *.db-shm
 *.db-wal
+*.db-journal
 
-## Локальні БД (dotnet ef design-time)
-*.design.db
-*.db-shm
-*.db-wal
+## Логи
+logs/
+*.log
+
+## Секрети та локальні дані застосунку
+.env
+*.pfx
+*.pem
+*.key
+ui-preferences.json
+attachments.json
