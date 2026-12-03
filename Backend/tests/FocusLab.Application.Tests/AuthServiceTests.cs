@@ -19,7 +19,7 @@ public class AuthServiceTests
     public AuthServiceTests()
     {
         _hasher.Hash(Arg.Any<string>()).Returns("HASHED");
-        _sut = new AuthService(_accounts, _hasher, _current);
+        _sut = new AuthService(_accounts, _hasher, _current, new LoginAttemptLimiter(new FakeClock()));
     }
 
     private static Account FreshLocal() => new()

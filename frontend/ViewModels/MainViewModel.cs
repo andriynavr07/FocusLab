@@ -104,8 +104,8 @@ public class MainViewModel : ViewModelBase
         await LoadProfileAsync();
 
         var attachments = new TaskAttachmentStore(
-        Path.Combine(AppPaths.Root, "attachments.json"),
-        _loggerFactory.CreateLogger<TaskAttachmentStore>());
+            Path.Combine(AppPaths.Root, "attachments.json"),
+            _loggerFactory.CreateLogger<TaskAttachmentStore>());
         var store = new TaskBoardStore(_tasks, _dialogs, _clock, attachments, _localizer,
             _loggerFactory.CreateLogger<TaskBoardStore>());
         var timer = new TimerViewModel(_focusTimer, _focusSettings, store);

@@ -1,4 +1,5 @@
 ﻿using FluentAssertions;
+using FluentAssertions.Common;
 using FocusLab.Application.Abstractions;
 using FocusLab.Application.Logging;
 using FocusLab.Application.Services;
@@ -17,13 +18,14 @@ public class LoggingHygieneTests
     private readonly IAccountRepository _accounts = Substitute.For<IAccountRepository>();
     private readonly IPasswordHasher _hasher = Substitute.For<IPasswordHasher>();
     private readonly ICurrentAccount _current = Substitute.For<ICurrentAccount>();
+    private readonly FakeClock _clock = new();
     private readonly ListLogger<AuthService> _log = new();
     private readonly AuthService _sut;
 
     public LoggingHygieneTests()
     {
         _hasher.Hash(Arg.Any<string>()).Returns(Hash);
-        _sut = new AuthService(_accounts, _hasher, _current, _log);
+        _sut = new AuthService(_accounts, _hasher, _current, new LoginAttemptLimiter(_clock), _log);
     }
 
     private void AssertNoSecretsLogged()

@@ -3,6 +3,7 @@ using FocusLab.Application.Abstractions;
 using Frontend.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+
 namespace Frontend.ViewModels;
 
 public class WorkspaceViewModel : ViewModelBase
@@ -53,14 +54,15 @@ public class WorkspaceViewModel : ViewModelBase
         _timer = timer ?? throw new ArgumentNullException(nameof(timer));
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _dashboard = new DashboardViewModel(
-        _taskStore, _timer, activity ?? throw new ArgumentNullException(nameof(activity)), _catalog,
-        filePicker, launcher, loggerFactory?.CreateLogger<DashboardViewModel>());
+            _taskStore, _timer, activity ?? throw new ArgumentNullException(nameof(activity)), _catalog,
+            filePicker, launcher, loggerFactory?.CreateLogger<DashboardViewModel>());
         _tasks = new TasksViewModel(_taskStore, _catalog);
         _calendar = new CalendarViewModel(_taskStore);
         _settings = new SettingsViewModel(_timer, auth ?? throw new ArgumentNullException(nameof(auth)), filePicker, launcher, _taskStore.Localizer);
         _currentPage = _dashboard;
         _taskStore.Changed += OnTasksChanged;
         _dashboard.EditTaskRequested += OpenEditTask;
+
         var pages = new PageViewModelBase[] { _dashboard, _tasks, _calendar, _timer, _settings };
         foreach (var page in pages)
         {

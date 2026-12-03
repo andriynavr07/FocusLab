@@ -35,7 +35,6 @@ public sealed class TaskBoardStore
         IDialogService? dialogs = null,
         IAppClock? clock = null,
         TaskAttachmentStore? attachments = null,
-
         ILocalizer? localizer = null,
         ILogger<TaskBoardStore>? logger = null)
     {

@@ -1,0 +1,51 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    - cron: '0 3 * * 1'   # щопонеділка, щоб ловити нові правила/вразливості
+  workflow_dispatch:
+
+concurrency:
+  group: codeql-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: analyze (csharp)
+    runs-on: windows-latest   # frontend — WPF, збирається лише на Windows
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      security-events: write   # потрібно для завантаження результатів у вкладку Security
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # SDK 9 потрібен, щоб відкрити Backend/FocusLab.slnx; проєкти таргетять net8.0.
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: csharp
+          build-mode: manual
+
+      - name: Build
+        run: dotnet build Backend/FocusLab.slnx --configuration Release
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:csharp"

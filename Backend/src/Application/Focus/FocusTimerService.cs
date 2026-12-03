@@ -237,7 +237,7 @@ public sealed class FocusTimerService : IFocusTimerService, IDisposable
         try
         {
             _logger.LogInformation("Інтервал завершено: {Finished} → {Next}, задача {TaskId}",
-    args.Finished, args.Next, args.TaskId);
+                args.Finished, args.Next, args.TaskId);
             RaiseStateChanged();
 
             try
@@ -289,8 +289,8 @@ public sealed class FocusTimerService : IFocusTimerService, IDisposable
         {
             await WriteAsync(s);
             _logger.LogInformation(
-    "Фокус-сесію збережено: задача {TaskId}, {Minutes} хв, завершена: {Completed}",
-    s.TaskId, s.DurationMinutes, s.IsCompleted);
+                "Фокус-сесію збережено: задача {TaskId}, {Minutes} хв, завершена: {Completed}",
+                s.TaskId, s.DurationMinutes, s.IsCompleted);
         }
         catch (KeyNotFoundException ex)
         {

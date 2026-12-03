@@ -9,22 +9,26 @@ namespace FocusLab.Application.Services;
 public class AuthService : IAuthService
 {
     public const int MinPasswordLength = 8;
-
+    public const string TooManyAttemptsMessage = "Забагато невдалих спроб входу. Спробуйте пізніше.";
     private readonly IAccountRepository _accounts;
     private readonly IPasswordHasher _hasher;
     private readonly ICurrentAccount _current;
     private readonly ILogger<AuthService> _logger;
+    private readonly LoginAttemptLimiter _limiter;
 
     public AuthService(
         IAccountRepository accounts,
         IPasswordHasher hasher,
         ICurrentAccount current,
-        ILogger<AuthService>? logger = null)
+        LoginAttemptLimiter limiter,
+        ILogger<AuthService>? logger = null
+        )
     {
         _accounts = accounts;
         _hasher = hasher;
         _current = current;
         _logger = logger ?? NullLogger<AuthService>.Instance;
+        _limiter = limiter ?? throw new ArgumentNullException(nameof(limiter));
     }
 
     public async Task<bool> IsRegisteredAsync(CancellationToken ct = default)
@@ -62,17 +66,24 @@ public class AuthService : IAuthService
     public async Task<AuthResult> LoginAsync(string email, string password, CancellationToken ct = default)
     {
         email = NormalizeEmail(email);
+
+        if (_limiter.IsLocked(email, out _))
+        {
+            _logger.LogWarning("Вхід заблоковано (забагато спроб) для {Email}", LogSanitizer.MaskEmail(email));
+            return AuthResult.Fail(TooManyAttemptsMessage);
+        }
         var account = await _accounts.GetByEmailAsync(email, ct);
 
         if (account is null
             || string.IsNullOrEmpty(account.PasswordHash)
             || !_hasher.Verify(password ?? string.Empty, account.PasswordHash))
         {
+            _limiter.RegisterFailure(email);
             // Користувач бачить те саме повідомлення і для «немає пошти», і для «хибний пароль».
             _logger.LogWarning("Невдалий вхід для {Email}", LogSanitizer.MaskEmail(email));
             return AuthResult.Fail("Невірна пошта або пароль.");
         }
-
+        _limiter.Reset(email);
         _current.SignIn(account.Id);
         _logger.LogInformation("Успішний вхід: акаунт {AccountId}", account.Id);
         return AuthResult.Ok();

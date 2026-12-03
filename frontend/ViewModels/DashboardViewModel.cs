@@ -429,9 +429,9 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
             }
             while (_activityDirty && !_disposed);
         }
-        catch
+        catch (Exception ex)
         {
-            // Статистика — допоміжна: залишаємо попередні значення, застосунок працює далі.
+            _logger.LogWarning(ex, "Не вдалося оновити статистику дашборду, лишаємо попередні значення");
         }
         finally
         {
