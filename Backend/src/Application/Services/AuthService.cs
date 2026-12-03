@@ -40,6 +40,8 @@ public class AuthService : IAuthService
     {
         name = name?.Trim() ?? string.Empty;
         email = NormalizeEmail(email);
+        // Складність і верхня межа пароля; коротший за мінімум пароль відхиляє перевірка нижче.
+        if (Validation.InputValidation.ValidatePasswordStrength(password) is { } passwordError) return AuthResult.Fail(passwordError);
 
         if (name.Length == 0) return Reject("Реєстрація", "Вкажіть ім'я.");
         if (name.Length > 100) return Reject("Реєстрація", "Ім'я надто довге.");
@@ -131,5 +133,6 @@ public class AuthService : IAuthService
     private static string NormalizeEmail(string? email) => (email ?? string.Empty).Trim().ToLowerInvariant();
 
     private static bool IsValidEmail(string email) =>
-        MailAddress.TryCreate(email, out var addr) && addr.Address == email;
+        email.Length <= Validation.InputLimits.MaxEmailLength
+        && MailAddress.TryCreate(email, out var addr) && addr.Address == email;
 }

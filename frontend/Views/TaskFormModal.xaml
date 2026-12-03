@@ -47,7 +47,7 @@
                     <TextBlock Text="{loc:Translate Text=&quot;Опис&quot;}" FontWeight="SemiBold" FontSize="13"
                                Foreground="{DynamicResource FlMuted}" Margin="0,18,0,8"/>
                     <TextBox Style="{StaticResource FlTextBox}" Tag="{loc:Translate Text=&quot;Додайте опис (необов'язково)...&quot;}"
-                             Text="{Binding NewDescription, UpdateSourceTrigger=PropertyChanged}"
+                             Text="{Binding NewDescription, UpdateSourceTrigger=PropertyChanged}" MaxLength="4000"
                              AcceptsReturn="True" TextWrapping="Wrap" Height="96" VerticalContentAlignment="Top"/>
 
                     <TextBlock Text="{loc:Translate Text=&quot;Теги&quot;}" FontWeight="SemiBold" FontSize="13"

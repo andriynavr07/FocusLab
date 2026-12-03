@@ -49,7 +49,7 @@ public class TaskBoardStoreTests
     {
         var store = CreateStore();
         var row = AddSavedRow(store, 5);
-        _attachments.Add(new TaskAttachment { TaskId = 5, Name = "a" });
+        _attachments.Add(new TaskAttachment { TaskId = 5, Name = "a.txt", Target = @"C:\docs\a.txt" });
         _dialogs.Confirm(Arg.Any<string>(), Arg.Any<string>()).Returns(false);
 
         var removed = store.Remove(row);
@@ -65,7 +65,7 @@ public class TaskBoardStoreTests
     {
         var store = CreateStore();
         var row = AddSavedRow(store, 5);
-        _attachments.Add(new TaskAttachment { TaskId = 5, Name = "a" });
+        _attachments.Add(new TaskAttachment { TaskId = 5, Name = "a.txt", Target = @"C:\docs\a.txt" });
         _dialogs.Confirm(Arg.Any<string>(), Arg.Any<string>()).Returns(true);
 
         var removed = store.Remove(row);

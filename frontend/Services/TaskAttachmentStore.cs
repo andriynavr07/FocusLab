@@ -50,6 +50,10 @@ public sealed class TaskAttachmentStore
 
     public void Add(TaskAttachment attachment)
     {
+        ArgumentNullException.ThrowIfNull(attachment);
+        if (AttachmentValidator.Validate(attachment.Kind, attachment.Target, attachment.Name) is { } error)
+            throw new ArgumentException(error, nameof(attachment));
+
         Items().Add(attachment);
         Save();
     }

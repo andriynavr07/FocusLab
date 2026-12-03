@@ -17,5 +17,25 @@ public sealed class WpfDialogService : IDialogService
         => MessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
 
     public void ShowError(string title, Exception ex)
-        => MessageBox.Show($"{title}:\n{ex.Message}", "FocusLab", MessageBoxButton.OK, MessageBoxImage.Error);
+        => MessageBox.Show($"{Translate(title)}:\n{Translate(UserMessage(ex))}", "FocusLab",
+            MessageBoxButton.OK, MessageBoxImage.Error);
+
+    private static string Translate(string text) => UiPreferences.Instance.Translate(text);
+
+    /// <summary>
+    /// ArgumentException дописує до Message « (Parameter 'x')» — прибираємо, щоб користувач бачив
+    /// лише текст помилки валідації і щоб його можна було знайти в словнику перекладів.
+    /// </summary>
+    public static string UserMessage(Exception ex)
+    {
+        ArgumentNullException.ThrowIfNull(ex);
+        if (ex is ArgumentException { ParamName: { } param })
+        {
+            var suffix = $" (Parameter '{param}')";
+            if (ex.Message.EndsWith(suffix, StringComparison.Ordinal))
+                return ex.Message[..^suffix.Length];
+        }
+
+        return ex.Message;
+    }
 }
