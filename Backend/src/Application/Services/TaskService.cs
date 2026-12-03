@@ -29,6 +29,7 @@ public class TaskService : ITaskService
     public async Task<TaskDto> CreateAsync(TaskDto task, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(task);
+        ValidateContent(task);
 
         var entity = new TaskItem
         {
@@ -52,6 +53,7 @@ public class TaskService : ITaskService
     public async Task<TaskDto> UpdateAsync(TaskDto task, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(task);
+        ValidateContent(task);
 
         var entity = await _repository.GetByIdAsync(task.Id, ct)
             ?? throw new KeyNotFoundException($"Задачу з Id={task.Id} не знайдено.");
@@ -103,6 +105,30 @@ public class TaskService : ITaskService
         return trimmed.Length <= MaxProjectLength
             ? trimmed
             : throw new ArgumentException($"Назва проєкту не може бути довшою за {MaxProjectLength} символів.", nameof(project));
+    }
+
+    /// <summary>Опис, підзадачі й теги: межі з <see cref="Validation.InputLimits"/>. Назву перевіряє ValidateTitle.</summary>
+    private static void ValidateContent(TaskDto task)
+    {
+        if (task.Description?.Length > Validation.InputLimits.MaxTaskDescriptionLength)
+            throw new ArgumentException(
+                $"Опис задачі не може бути довшим за {Validation.InputLimits.MaxTaskDescriptionLength} символів.", nameof(task));
+
+        var subtasks = task.Subtasks;
+        if (subtasks.Count > Validation.InputLimits.MaxSubtasksPerTask)
+            throw new ArgumentException(
+                $"У задачі може бути не більше {Validation.InputLimits.MaxSubtasksPerTask} підзадач.", nameof(task));
+
+        foreach (var subtask in subtasks)
+        {
+            if (subtask.Title?.Trim().Length > Validation.InputLimits.MaxSubtaskTitleLength)
+                throw new ArgumentException(
+                    $"Назва підзадачі не може бути довшою за {Validation.InputLimits.MaxSubtaskTitleLength} символів.", nameof(task));
+        }
+
+        if (task.TagIds.Distinct().Count() > Validation.InputLimits.MaxTagsPerTask)
+            throw new ArgumentException(
+                $"До задачі можна додати не більше {Validation.InputLimits.MaxTagsPerTask} тегів.", nameof(task));
     }
 
     private static TaskDto ToDto(TaskItem t) => new()

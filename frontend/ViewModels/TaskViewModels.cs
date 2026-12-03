@@ -5,6 +5,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using FocusLab.Application.Abstractions;
 using FocusLab.Application.Dto;
+using FocusLab.Application.Validation;
 using Frontend.Services;
 
 namespace Frontend.ViewModels;
@@ -212,6 +213,7 @@ public class TasksViewModel : PageViewModelBase
         DeleteTagCommand = new RelayCommand(async _ => await DeleteTagAsync());
         ResetFiltersCommand = new RelayCommand(_ => ResetFilters());
         AddSubtaskCommand = new RelayCommand(_ => AddSubtask());
+        ChecklistItems.CollectionChanged += (_, _) => OnPropertyChanged(nameof(CanAddSubtask));
         RemoveSubtaskCommand = new RelayCommand(item => { if (item is EditableSubtask subtask) ChecklistItems.Remove(subtask); });
         MoveSubtaskUpCommand = new RelayCommand(item => MoveSubtask(item as EditableSubtask, -1));
         MoveSubtaskDownCommand = new RelayCommand(item => MoveSubtask(item as EditableSubtask, 1));
@@ -319,7 +321,9 @@ public class TasksViewModel : PageViewModelBase
                 OnPropertyChanged(nameof(CanAddSubtask));
         }
     }
-    public bool CanAddSubtask => !string.IsNullOrWhiteSpace(NewSubtaskTitle) && NewSubtaskTitle.Trim().Length <= 255;
+    public bool CanAddSubtask => !string.IsNullOrWhiteSpace(NewSubtaskTitle)
+        && NewSubtaskTitle.Trim().Length <= InputLimits.MaxSubtaskTitleLength
+        && ChecklistItems.Count < InputLimits.MaxSubtasksPerTask;
     public string NewTitle
     {
         get => _newTitle;
@@ -525,6 +529,12 @@ public class TasksViewModel : PageViewModelBase
             return;
         }
 
+        if (ValidateFormContent() is { } contentError)
+        {
+            FormError = contentError;
+            return;
+        }
+
         FormError = string.Empty;
         if (_editingTask is { } task)
         {
@@ -553,6 +563,20 @@ public class TasksViewModel : PageViewModelBase
 
         IsDatePickerOpen = false;
         IsAddOpen = false;
+    }
+
+    /// <summary>Ті самі межі, що й у TaskService, але з повідомленням у формі, а не діалогом помилки.</summary>
+    private string? ValidateFormContent()
+    {
+        if (NewDescription.Trim().Length > InputLimits.MaxTaskDescriptionLength)
+            return $"Опис задачі не може бути довшим за {InputLimits.MaxTaskDescriptionLength} символів.";
+        if (ChecklistItems.Count > InputLimits.MaxSubtasksPerTask)
+            return $"У задачі може бути не більше {InputLimits.MaxSubtasksPerTask} підзадач.";
+        if (ChecklistItems.Any(item => item.Title.Trim().Length > InputLimits.MaxSubtaskTitleLength))
+            return $"Назва підзадачі не може бути довшою за {InputLimits.MaxSubtaskTitleLength} символів.";
+        if (TaskTagOptions.Count(option => option.IsSelected) > InputLimits.MaxTagsPerTask)
+            return $"До задачі можна додати не більше {InputLimits.MaxTagsPerTask} тегів.";
+        return null;
     }
 
     private void PrepareEditCommands()

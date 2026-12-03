@@ -183,6 +183,12 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
 
         foreach (var path in paths)
         {
+            if (AttachmentValidator.ValidateNew(AttachmentKind.File, path) is { } error)
+            {
+                ShowAttachmentError(error);
+                continue;
+            }
+
             _store.Attachments.Add(new TaskAttachment
             {
                 TaskId = task.Id,
@@ -201,6 +207,11 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
         if (SelectedTask is not { Id: not 0 } task) return;
         var folder = _filePicker.PickFolder();
         if (string.IsNullOrEmpty(folder)) return;
+        if (AttachmentValidator.ValidateNew(AttachmentKind.Folder, folder) is { } error)
+        {
+            ShowAttachmentError(error);
+            return;
+        }
 
         _store.Attachments.Add(new TaskAttachment
         {
@@ -222,6 +233,14 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
     private void OpenAttachment(AttachmentItem? item)
     {
         if (item is null) return;
+
+        // attachments.json можна змінити вручну: не відкриваємо file:/javascript: тощо як «посилання».
+        if (AttachmentValidator.Validate(item.Model.Kind, item.Target) is { } error)
+        {
+            ShowAttachmentError(error);
+            return;
+        }
+
         try
         {
             _launcher.Open(item.Target);
@@ -232,6 +251,10 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
+
+    private void ShowAttachmentError(string error)
+        => MessageBox.Show(Localizer.Translate(error), Localizer.Translate("Не вдалося додати вкладення"),
+            MessageBoxButton.OK, MessageBoxImage.Warning);
 
     public bool IsDetailsOpen { get => _isDetailsOpen; set => SetField(ref _isDetailsOpen, value); }
     public string SelectedPriorityFilter
