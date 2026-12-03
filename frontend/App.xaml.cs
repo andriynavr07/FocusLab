@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using FocusLab.Application.Abstractions;
 using FocusLab.Application.Focus;
@@ -12,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Serilog;
 
 namespace Frontend;
 
@@ -33,11 +35,20 @@ public partial class App : Application
             UiPreferences.Instance.Initialize(AppPaths.Root);
 
             _host = Host.CreateDefaultBuilder()
+                .UseSerilog((_, config) => config
+                    .MinimumLevel.Information()
+                    .MinimumLevel.Override("Microsoft", Serilog.Events.LogEventLevel.Warning)
+                    .WriteTo.File(
+                        Path.Combine(AppPaths.LogsDirectory, "focuslab-.log"),
+                        rollingInterval: RollingInterval.Day,
+                        retainedFileCountLimit: 7,
+                        outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}"))
                 .ConfigureServices(services =>
                 {
                     services.AddInfrastructure();
 
                     // Application
+                    services.AddSingleton<LoginAttemptLimiter>();
                     services.AddSingleton<IAuthService, AuthService>();
                     services.AddSingleton<ITaskService, TaskService>();
                     services.AddSingleton<IFocusService, FocusService>();
@@ -159,8 +170,8 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        // Dispose хоста диспозить singleton-и, зокрема сторожовий таймер FocusTimerService.
         _host?.Dispose();
+        Log.CloseAndFlush();
         base.OnExit(e);
     }
 }

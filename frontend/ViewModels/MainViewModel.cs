@@ -4,6 +4,8 @@ using FocusLab.Application.Abstractions;
 using FocusLab.Application.Focus;
 using FocusLab.Infrastructure.SystemServices;
 using Frontend.Services;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Frontend.ViewModels;
 
@@ -22,6 +24,7 @@ public class MainViewModel : ViewModelBase
     private readonly IProcessLauncher _launcher;
     private readonly ILocalizer _localizer;
     private ViewModelBase? _current;
+    private readonly ILoggerFactory _loggerFactory;
 
     public ViewModelBase? Current
     {
@@ -45,7 +48,8 @@ public class MainViewModel : ViewModelBase
         IAppClock clock,
         IFilePickerService filePicker,
         IProcessLauncher launcher,
-        ILocalizer localizer)
+        ILocalizer localizer,
+        ILoggerFactory loggerFactory)
     {
         _auth = auth;
         _tasks = tasks;
@@ -59,6 +63,7 @@ public class MainViewModel : ViewModelBase
         _filePicker = filePicker;
         _launcher = launcher;
         _localizer = localizer;
+        _loggerFactory = loggerFactory;
     }
 
     public async void Start()
@@ -98,10 +103,14 @@ public class MainViewModel : ViewModelBase
         // Ім'я та пошта, збережені під час реєстрації, потрібні до створення сторінок (Налаштування, аватар).
         await LoadProfileAsync();
 
-        var attachments = new TaskAttachmentStore(Path.Combine(AppPaths.Root, "attachments.json"));
-        var store = new TaskBoardStore(_tasks, _dialogs, _clock, attachments, _localizer);
+        var attachments = new TaskAttachmentStore(
+            Path.Combine(AppPaths.Root, "attachments.json"),
+            _loggerFactory.CreateLogger<TaskAttachmentStore>());
+        var store = new TaskBoardStore(_tasks, _dialogs, _clock, attachments, _localizer,
+            _loggerFactory.CreateLogger<TaskBoardStore>());
         var timer = new TimerViewModel(_focusTimer, _focusSettings, store);
-        Current = new WorkspaceViewModel(store, timer, _activity, _auth, _catalog, _filePicker, _launcher, onLogout: Logout);
+        Current = new WorkspaceViewModel(store, timer, _activity, _auth, _catalog, _filePicker, _launcher,
+            onLogout: Logout, loggerFactory: _loggerFactory);
         await store.LoadAsync();
     }
 
