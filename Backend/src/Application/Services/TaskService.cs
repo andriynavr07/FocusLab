@@ -2,6 +2,8 @@ using System.Text.Json;
 using FocusLab.Application.Abstractions;
 using FocusLab.Application.Dto;
 using FocusLab.Domain.Entities;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using TaskStatus = FocusLab.Domain.Enums.TaskStatus;
 
 namespace FocusLab.Application.Services;
@@ -13,11 +15,13 @@ public class TaskService : ITaskService
 
     private readonly ITaskRepository _repository;
     private readonly IClock _clock;
+    private readonly ILogger<TaskService> _logger;
 
-    public TaskService(ITaskRepository repository, IClock clock)
+    public TaskService(ITaskRepository repository, IClock clock, ILogger<TaskService>? logger = null)
     {
         _repository = repository;
         _clock = clock;
+        _logger = logger ?? NullLogger<TaskService>.Instance;
     }
 
     public async Task<IReadOnlyList<TaskDto>> GetAllAsync(CancellationToken ct = default)
@@ -47,6 +51,9 @@ public class TaskService : ITaskService
         };
 
         await _repository.AddAsync(entity, ct);
+
+        // Id з'являється лише після AddAsync, тому логуємо тут. Назву й опис не пишемо.
+        _logger.LogInformation("Задачу {TaskId} створено (пріоритет {Priority})", entity.Id, entity.Priority);
         return ToDto(entity);
     }
 
@@ -77,11 +84,16 @@ public class TaskService : ITaskService
         entity.TaskTags = task.TagIds.Distinct()
             .Select(tagId => new TaskTag { TaskId = entity.Id, TagId = tagId })
             .ToList();
+
+        _logger.LogInformation("Задачу {TaskId} оновлено (статус {Status})", entity.Id, entity.Status);
         return ToDto(entity);
     }
 
-    public Task DeleteAsync(int id, CancellationToken ct = default)
-        => _repository.DeleteAsync(id, ct);
+    public async Task DeleteAsync(int id, CancellationToken ct = default)
+    {
+        await _repository.DeleteAsync(id, ct);
+        _logger.LogInformation("Задачу {TaskId} видалено", id);
+    }
 
     private static string ValidateTitle(string? title)
     {

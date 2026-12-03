@@ -249,6 +249,7 @@ public sealed class UiPreferences : ILocalizer
             ["Відновлення пароля недоступне для локального акаунта."] = "Password recovery is unavailable for a local account.",
             ["Відновлення пароля"] = "Password recovery",
             ["Невірна пошта або пароль."] = "Incorrect email or password.",
+            ["Забагато невдалих спроб входу. Спробуйте пізніше."] = "Too many failed sign-in attempts. Please try again later.",
             ["Помилка входу"] = "Sign-in error",
             ["Паролі не збігаються."] = "Passwords do not match.",
             ["Не вдалося зареєструватися."] = "Registration failed.",

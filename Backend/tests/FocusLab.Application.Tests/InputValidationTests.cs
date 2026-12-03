@@ -98,7 +98,7 @@ public class InputValidationTests
             .Returns(new Account { Id = Account.LocalAccountId, Username = "local", Email = "", PasswordHash = "" });
         var hasher = Substitute.For<IPasswordHasher>();
         hasher.Hash(Arg.Any<string>()).Returns("HASHED");
-        return new AuthService(accounts, hasher, Substitute.For<ICurrentAccount>());
+        return new AuthService(accounts, hasher, Substitute.For<ICurrentAccount>(), new LoginAttemptLimiter(new FakeClock()));
     }
 
     [Fact]

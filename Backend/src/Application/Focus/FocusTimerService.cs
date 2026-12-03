@@ -116,13 +116,19 @@ public sealed class FocusTimerService : IFocusTimerService, IDisposable
 
     public void Start(int? taskId = null)
     {
+        TimerPhase phase;
+        int? currentTaskId;
         lock (_gate)
         {
             if (_status != TimerStatus.Idle) return;
             if (taskId.HasValue) _taskId = taskId;
             // Без задачі таймер працює, але сесія не записується (FocusSessions.TaskId обов'язковий).
+
             BeginIntervalUnsafe();
+            phase = _phase;
+            currentTaskId = _taskId;
         }
+        _logger.LogInformation("Таймер запущено: фаза {Phase}, задача {TaskId}", phase, currentTaskId);
         RaiseStateChanged();
     }
 
@@ -151,6 +157,9 @@ public sealed class FocusTimerService : IFocusTimerService, IDisposable
 
     public async Task StopAsync(bool? saveInterruptedSession = null)
     {
+        TimerPhase stoppedPhase;
+        int? stoppedTaskId;
+        int elapsedMinutes;
         PendingSession? partial = null;
         var saveInterrupted = saveInterruptedSession ?? _settings.Current.SaveInterruptedSessions;
 
@@ -158,14 +167,23 @@ public sealed class FocusTimerService : IFocusTimerService, IDisposable
         {
             if (_status == TimerStatus.Idle) return;
 
+            // Значення беремо ДО BackToFocusIdleUnsafe(): воно скидає стан.
+            stoppedPhase = _phase;
+            stoppedTaskId = _taskId;
+            elapsedMinutes = (int)Math.Floor(ElapsedUnsafe().TotalMinutes);
+
             if (_phase == TimerPhase.Focus && _taskId is int id && saveInterrupted)
             {
-                var minutes = (int)Math.Floor(ElapsedUnsafe().TotalMinutes);
-                if (minutes >= 1)
-                    partial = new PendingSession(id, _startUtc, ToMinutes(_duration), minutes, false);
+                if (elapsedMinutes >= 1)
+                    partial = new PendingSession(id, _startUtc, ToMinutes(_duration), elapsedMinutes, false);
             }
             BackToFocusIdleUnsafe();
         }
+
+        _logger.LogInformation(
+            "Інтервал перервано: фаза {Phase}, задача {TaskId}, минуло {Minutes} хв, збережено як перервану: {Saved}",
+            stoppedPhase, stoppedTaskId, elapsedMinutes, partial is not null);
+
         RaiseStateChanged();
 
         if (partial is not null) await SaveAsync(partial);
@@ -218,6 +236,8 @@ public sealed class FocusTimerService : IFocusTimerService, IDisposable
 
         try
         {
+            _logger.LogInformation("Інтервал завершено: {Finished} → {Next}, задача {TaskId}",
+                args.Finished, args.Next, args.TaskId);
             RaiseStateChanged();
 
             try
@@ -268,6 +288,9 @@ public sealed class FocusTimerService : IFocusTimerService, IDisposable
         try
         {
             await WriteAsync(s);
+            _logger.LogInformation(
+                "Фокус-сесію збережено: задача {TaskId}, {Minutes} хв, завершена: {Completed}",
+                s.TaskId, s.DurationMinutes, s.IsCompleted);
         }
         catch (KeyNotFoundException ex)
         {

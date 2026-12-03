@@ -1,5 +1,7 @@
 using System.IO;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Frontend.Services;
 
@@ -35,7 +37,13 @@ public sealed class TaskAttachmentStore
     private readonly string? _file;
     private List<TaskAttachment>? _items;
 
-    public TaskAttachmentStore(string? filePath = null) => _file = filePath;
+    private readonly ILogger<TaskAttachmentStore> _logger;
+
+    public TaskAttachmentStore(string? filePath = null, ILogger<TaskAttachmentStore>? logger = null)
+    {
+        _file = filePath;
+        _logger = logger ?? NullLogger<TaskAttachmentStore>.Instance;
+    }
 
     public IReadOnlyList<TaskAttachment> GetFor(int taskId)
         => Items().Where(a => a.TaskId == taskId).OrderBy(a => a.AddedAt).ToList();
@@ -73,8 +81,9 @@ public sealed class TaskAttachmentStore
                 ? JsonSerializer.Deserialize<List<TaskAttachment>>(File.ReadAllText(_file)) ?? []
                 : [];
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.LogWarning(ex, "Не вдалося прочитати файл вкладень, починаємо з порожнього списку");
             _items = [];
         }
 
@@ -91,9 +100,9 @@ public sealed class TaskAttachmentStore
             Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
             File.WriteAllText(_file, JsonSerializer.Serialize(_items, Json));
         }
-        catch
+        catch (Exception ex)
         {
-            // Вкладення — допоміжна функція: помилка запису не повинна ламати роботу із задачею.
+            _logger.LogWarning(ex, "Не вдалося зберегти файл вкладень");
         }
     }
 }
