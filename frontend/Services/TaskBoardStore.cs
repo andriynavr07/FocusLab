@@ -152,18 +152,28 @@ public sealed class TaskBoardStore
 
     private async void Enqueue(Func<Task> operation)
     {
-        await _gate.WaitAsync();
+        // async void: жоден виняток не має вийти за межі методу, інакше він піде в глобальний
+        // обробник як необроблений. Внутрішній catch показує помилку збереження користувачу,
+        // зовнішній ловить збої самої черги (і діалогу), щоб не повалити застосунок.
         try
         {
-            await operation();
+            await _gate.WaitAsync();
+            try
+            {
+                await operation();
+            }
+            catch (Exception ex)
+            {
+                ShowError("Не вдалося зберегти зміни", ex);
+            }
+            finally
+            {
+                _gate.Release();
+            }
         }
         catch (Exception ex)
         {
-            ShowError("Не вдалося зберегти зміни", ex);
-        }
-        finally
-        {
-            _gate.Release();
+            _logger.LogError(ex, "Збій черги збереження змін");
         }
     }
 

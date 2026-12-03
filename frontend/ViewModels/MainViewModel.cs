@@ -25,6 +25,7 @@ public class MainViewModel : ViewModelBase
     private readonly ILocalizer _localizer;
     private ViewModelBase? _current;
     private readonly ILoggerFactory _loggerFactory;
+    private readonly ILogger<MainViewModel> _logger;
 
     public ViewModelBase? Current
     {
@@ -64,6 +65,7 @@ public class MainViewModel : ViewModelBase
         _launcher = launcher;
         _localizer = localizer;
         _loggerFactory = loggerFactory;
+        _logger = loggerFactory.CreateLogger<MainViewModel>();
     }
 
     public async void Start()
@@ -77,6 +79,7 @@ public class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
+            _logger.LogError(ex, "Не вдалося прочитати акаунт");
             MessageBox.Show($"{_localizer.Translate("Не вдалося прочитати акаунт")}:\n{ex.Message}", "FocusLab",
                 MessageBoxButton.OK, MessageBoxImage.Error);
             ShowLogin();
@@ -99,6 +102,23 @@ public class MainViewModel : ViewModelBase
     }
 
     private async void ShowWorkspace()
+    {
+        // async void: виняток не має вийти за межі методу й повалити застосунок.
+        try
+        {
+            await OpenWorkspaceAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Не вдалося відкрити робочу область");
+            MessageBox.Show(
+                $"{_localizer.Translate("Не вдалося відкрити робочу область")}.\n{_localizer.Translate(GlobalExceptionHandler.RecoverableMessage)}",
+                "FocusLab", MessageBoxButton.OK, MessageBoxImage.Error);
+            Logout();
+        }
+    }
+
+    private async Task OpenWorkspaceAsync()
     {
         // Ім'я та пошта, збережені під час реєстрації, потрібні до створення сторінок (Налаштування, аватар).
         await LoadProfileAsync();
@@ -124,6 +144,7 @@ public class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
+            _logger.LogError(ex, "Не вдалося завантажити профіль");
             MessageBox.Show($"{_localizer.Translate("Не вдалося завантажити профіль")}:\n{ex.Message}", "FocusLab",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
