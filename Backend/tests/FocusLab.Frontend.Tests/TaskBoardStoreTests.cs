@@ -93,6 +93,24 @@ public class TaskBoardStoreTests
     }
 
     [Fact]
+    public async Task A_failing_error_dialog_does_not_crash_the_process_from_the_async_void_queue()
+    {
+        // Enqueue — async void: виняток, що вийде за його межі, валить процес (testhost теж).
+        var store = CreateStore();
+        var row = AddSavedRow(store, 5);
+        _dialogs.Confirm(Arg.Any<string>(), Arg.Any<string>()).Returns(true);
+        _service.DeleteAsync(5, Arg.Any<CancellationToken>()).Returns(Task.FromException(new InvalidOperationException("db is down")));
+        _dialogs.When(d => d.ShowError(Arg.Any<string>(), Arg.Any<Exception>()))
+            .Do(_ => throw new InvalidOperationException("dialog failed"));
+
+        store.Remove(row);
+
+        await WaitUntilAsync(() => _dialogs.ReceivedCalls().Any(c => c.GetMethodInfo().Name == nameof(IDialogService.ShowError)));
+        await Task.Delay(100); // дати async void дійти до кінця
+        _dialogs.Received(1).ShowError(Arg.Any<string>(), Arg.Any<Exception>());
+    }
+
+    [Fact]
     public void Store_exposes_the_clock_and_attachments_it_was_created_with()
     {
         var store = CreateStore();

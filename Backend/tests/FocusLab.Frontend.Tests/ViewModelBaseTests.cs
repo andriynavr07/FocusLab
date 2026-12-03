@@ -7,7 +7,6 @@ namespace FocusLab.Frontend.Tests;
 
 public class ViewModelBaseTests
 {
-    /// <summary>SetField захищений, тому перевіряємо його через мінімальну модель.</summary>
     private sealed class SampleViewModel : BoardBase
     {
         private string _title = "";
