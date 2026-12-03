@@ -50,6 +50,7 @@ public partial class App : Application
                     services.AddInfrastructure();
 
                     // Application
+                    services.AddSingleton<LoginAttemptLimiter>();
                     services.AddSingleton<IAuthService, AuthService>();
                     services.AddSingleton<ITaskService, TaskService>();
                     services.AddSingleton<IFocusService, FocusService>();

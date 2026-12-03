@@ -3,11 +3,17 @@ using FocusLab.Application.Dto;
 using FocusLab.Domain.Entities;
 using FocusLab.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FocusLab.Infrastructure;
 
-public sealed class CatalogService(IDbContextFactory<AppDbContext> factory) : ICatalogService
+public sealed class CatalogService(
+    IDbContextFactory<AppDbContext> factory,
+    ILogger<CatalogService>? logger = null) : ICatalogService
 {
+    private readonly ILogger<CatalogService> _log = logger ?? NullLogger<CatalogService>.Instance;
+
     public async Task<IReadOnlyList<ProjectDto>> GetProjectsAsync(CancellationToken ct = default)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
@@ -27,7 +33,10 @@ public sealed class CatalogService(IDbContextFactory<AppDbContext> factory) : IC
         var duplicate = await db.Projects.AnyAsync(
             item => item.AccountId == Account.LocalAccountId && item.Name == name && item.Id != project.Id, ct);
         if (duplicate)
+        {
+            _log.LogWarning("Відхилено збереження проєкту: назва вже існує (проєкт {ProjectId})", project.Id);
             throw new ArgumentException("Проєкт із такою назвою вже існує.", nameof(project));
+        }
 
         Project entity;
         if (project.Id == 0)
@@ -50,6 +59,7 @@ public sealed class CatalogService(IDbContextFactory<AppDbContext> factory) : IC
         entity.Color = color;
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
+        _log.LogInformation("Проєкт {ProjectId} збережено", entity.Id);
         return new ProjectDto(entity.Id, entity.Name, entity.Color);
     }
 
@@ -65,6 +75,7 @@ public sealed class CatalogService(IDbContextFactory<AppDbContext> factory) : IC
         db.Projects.Remove(project);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
+        _log.LogInformation("Проєкт {ProjectId} видалено", id);
     }
 
     public async Task<IReadOnlyList<TagDto>> GetTagsAsync(CancellationToken ct = default)
@@ -85,7 +96,10 @@ public sealed class CatalogService(IDbContextFactory<AppDbContext> factory) : IC
         var duplicate = await db.Tags.AnyAsync(
             item => item.AccountId == Account.LocalAccountId && item.Name == name && item.Id != tag.Id, ct);
         if (duplicate)
+        {
+            _log.LogWarning("Відхилено збереження тегу: назва вже існує (тег {TagId})", tag.Id);
             throw new ArgumentException("Тег із такою назвою вже існує.", nameof(tag));
+        }
 
         Tag entity;
         if (tag.Id == 0)
@@ -103,6 +117,7 @@ public sealed class CatalogService(IDbContextFactory<AppDbContext> factory) : IC
         entity.Name = name;
         entity.Color = color;
         await db.SaveChangesAsync(ct);
+        _log.LogInformation("Тег {TagId} збережено", entity.Id);
         return new TagDto(entity.Id, entity.Name, entity.Color);
     }
 
@@ -114,6 +129,7 @@ public sealed class CatalogService(IDbContextFactory<AppDbContext> factory) : IC
             ?? throw new KeyNotFoundException("Тег не знайдено.");
         db.Tags.Remove(tag);
         await db.SaveChangesAsync(ct);
+        _log.LogInformation("Тег {TagId} видалено", id);
     }
 
     private static string ValidateName(string? name)
