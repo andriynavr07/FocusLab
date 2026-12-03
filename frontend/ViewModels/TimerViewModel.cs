@@ -285,15 +285,13 @@ public sealed class TimerViewModel : PageViewModelBase, IDisposable
 
         if (row.Id <= 0)
         {
-            MessageBox.Show(Localizer.Translate("Задача ще зберігається в базі даних. Спробуйте за мить."),
-                "FocusLab", MessageBoxButton.OK, MessageBoxImage.Information);
+            _taskStore.Dialogs.ShowInfo(Localizer.Translate("Задача ще зберігається в базі даних. Спробуйте за мить."), "FocusLab");
             return;
         }
 
         if (_timer.HasActiveSession && _timer.TaskId != row.Id)
         {
-            MessageBox.Show(Localizer.Translate("Таймер уже працює. Зупиніть його, щоб почати фокус на іншій задачі."),
-                "FocusLab", MessageBoxButton.OK, MessageBoxImage.Information);
+            _taskStore.Dialogs.ShowInfo(Localizer.Translate("Таймер уже працює. Зупиніть його, щоб почати фокус на іншій задачі."), "FocusLab");
             return;
         }
 
@@ -331,8 +329,7 @@ public sealed class TimerViewModel : PageViewModelBase, IDisposable
         }
         catch (Exception ex)
         {
-            MessageBox.Show(Localizer.Translate("Помилка зупинки таймера") + ": " + ex.Message,
-                "FocusLab", MessageBoxButton.OK, MessageBoxImage.Error);
+            _taskStore.Dialogs.ShowError("Помилка зупинки таймера", ex);
         }
         Refresh();
         FocusSessionFinished?.Invoke(this, EventArgs.Empty);
@@ -410,8 +407,9 @@ public sealed class TimerViewModel : PageViewModelBase, IDisposable
         catch (Exception ex)
         {
             // У пам'яті налаштування вже діють; не вдалося лише записати файл.
-            MessageBox.Show(Localizer.Translate("Налаштування таймера не збережено у файл") + ": " + ex.Message,
-                "FocusLab", MessageBoxButton.OK, MessageBoxImage.Warning);
+            _taskStore.Dialogs.ShowWarning(
+                Localizer.Translate("Налаштування таймера не збережено у файл") + ": " + UserErrorMessages.Describe(ex, Localizer),
+                "FocusLab");
         }
 
         _timer.ApplySettings();
@@ -443,10 +441,10 @@ public sealed class TimerViewModel : PageViewModelBase, IDisposable
     {
         if (_saveErrorShown) return;
         _saveErrorShown = true;
-        MessageBox.Show(
+        _taskStore.Dialogs.ShowWarning(
             Localizer.Translate(
                 "Не вдалося зберегти фокус-сесію в базу даних. Дані не втрачено в пам'яті — застосунок повторить спробу після наступної успішної операції."),
-            "FocusLab", MessageBoxButton.OK, MessageBoxImage.Warning);
+            "FocusLab");
     });
 
     // ═════════ Оновлення відображення ═════════

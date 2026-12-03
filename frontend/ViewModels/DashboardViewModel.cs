@@ -19,6 +19,8 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
     private readonly ICatalogService _catalog;
     private readonly IFilePickerService _filePicker;
     private readonly IProcessLauncher _launcher;
+    private readonly IDialogService _dialogs;
+    private readonly Func<string, long> _fileSize;
     private readonly DispatcherTimer _clockTimer;
     private readonly DispatcherTimer _activityDebounce;
     private readonly DashboardStatistic _doneToday;
@@ -44,10 +46,14 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
         ICatalogService catalog,
         IFilePickerService filePicker,
         IProcessLauncher launcher,
-        ILogger<DashboardViewModel>? logger = null)
+        ILogger<DashboardViewModel>? logger = null,
+        Func<string, long>? fileSize = null)
         : base(store.Localizer)
     {
         _logger = logger ?? NullLogger<DashboardViewModel>.Instance;
+        _dialogs = store.Dialogs;
+        // Розмір файлу читаємо окремо від вибору: файл могли видалити між цими двома кроками.
+        _fileSize = fileSize ?? (path => new FileInfo(path).Length);
         _store = store;
         _doneToday = new("Виконано сьогодні", "0 завдань", Localizer);
         _focusToday = new("Час фокусування", "0 хв", Localizer);
@@ -190,18 +196,27 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
         {
             if (AttachmentValidator.ValidateNew(AttachmentKind.File, path) is { } error)
             {
-                ShowAttachmentError(error);
+                ShowAttachmentError(error, "Не вдалося додати вкладення");
                 continue;
             }
 
-            _store.Attachments.Add(new TaskAttachment
+            try
             {
-                TaskId = task.Id,
-                Kind = AttachmentKind.File,
-                Name = Path.GetFileName(path),
-                Target = path,
-                SizeBytes = new FileInfo(path).Length
-            });
+                _store.Attachments.Add(new TaskAttachment
+                {
+                    TaskId = task.Id,
+                    Kind = AttachmentKind.File,
+                    Name = Path.GetFileName(path),
+                    Target = path,
+                    SizeBytes = _fileSize(path)
+                });
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Файл видалили або заблокували між вибором і читанням розміру — пропускаємо його, решту додаємо.
+                _logger.LogWarning(ex, "Не вдалося прочитати файл вкладення {FileName}", Path.GetFileName(path));
+                _dialogs.ShowError("Не вдалося додати вкладення", ex);
+            }
         }
 
         LoadAttachments();
@@ -214,7 +229,7 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
         if (string.IsNullOrEmpty(folder)) return;
         if (AttachmentValidator.ValidateNew(AttachmentKind.Folder, folder) is { } error)
         {
-            ShowAttachmentError(error);
+            ShowAttachmentError(error, "Не вдалося додати вкладення");
             return;
         }
 
@@ -242,7 +257,7 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
         // attachments.json можна змінити вручну: не відкриваємо file:/javascript: тощо як «посилання».
         if (AttachmentValidator.Validate(item.Model.Kind, item.Target) is { } error)
         {
-            ShowAttachmentError(error);
+            ShowAttachmentError(error, "Не вдалося відкрити");
             return;
         }
 
@@ -252,14 +267,14 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, Localizer.Translate("Не вдалося відкрити"),
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            // «Файл не існує» (видалили після перевірки) і «немає програми для відкриття» — окремі зрозумілі тексти.
+            _logger.LogWarning(ex, "Не вдалося відкрити вкладення {Kind}", item.Model.Kind);
+            _dialogs.ShowError("Не вдалося відкрити", ex);
         }
     }
 
-    private void ShowAttachmentError(string error)
-        => MessageBox.Show(Localizer.Translate(error), Localizer.Translate("Не вдалося додати вкладення"),
-            MessageBoxButton.OK, MessageBoxImage.Warning);
+    private void ShowAttachmentError(string error, string title)
+        => _dialogs.ShowWarning(Localizer.Translate(error), Localizer.Translate(title));
 
     public bool IsDetailsOpen { get => _isDetailsOpen; set => SetField(ref _isDetailsOpen, value); }
     public string SelectedPriorityFilter
@@ -326,8 +341,8 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"{Localizer.Translate("Не вдалося завантажити фільтри")}:\n{ex.Message}",
-                "FocusLab", MessageBoxButton.OK, MessageBoxImage.Error);
+            _logger.LogError(ex, "Не вдалося завантажити фільтри");
+            _dialogs.ShowError("Не вдалося завантажити фільтри", ex);
         }
     }
 

@@ -7,6 +7,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using FocusLab.Application.Abstractions;
 using Frontend.Services;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Frontend.ViewModels;
 
@@ -50,6 +52,8 @@ public class SettingsViewModel : PageViewModelBase
     private readonly IAuthService _auth;
     private readonly IFilePickerService _filePicker;
     private readonly IProcessLauncher _launcher;
+    private readonly IDialogService _dialogs;
+    private readonly ILogger<SettingsViewModel> _logger;
 
     public const string SupportUrl = "https://focuslab.app/support";
 
@@ -58,9 +62,13 @@ public class SettingsViewModel : PageViewModelBase
         IAuthService auth,
         IFilePickerService filePicker,
         IProcessLauncher launcher,
-        ILocalizer localizer)
+        ILocalizer localizer,
+        IDialogService? dialogs = null,
+        ILogger<SettingsViewModel>? logger = null)
         : base(localizer)
     {
+        _dialogs = dialogs ?? new WpfDialogService();
+        _logger = logger ?? NullLogger<SettingsViewModel>.Instance;
         _timer = timer;
         _auth = auth;
         _filePicker = filePicker ?? throw new ArgumentNullException(nameof(filePicker));
@@ -82,11 +90,9 @@ public class SettingsViewModel : PageViewModelBase
         ConfirmDeleteCommand = new RelayCommand(_ =>
         {
             IsDeleteOpen = false;
-            MessageBox.Show(
+            _dialogs.ShowInfo(
                 Localizer.Translate("Видалення акаунта недоступне: цей застосунок зараз використовує локальний демонстраційний профіль."),
-                Localizer.Translate("Видалення акаунта"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                Localizer.Translate("Видалення акаунта"));
         });
 
         CycleWorkCommand = new RelayCommand(_ =>
@@ -114,7 +120,8 @@ public class SettingsViewModel : PageViewModelBase
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, Localizer.Translate("Не вдалося відкрити підтримку"), MessageBoxButton.OK, MessageBoxImage.Error);
+                _logger.LogWarning(ex, "Не вдалося відкрити сторінку підтримки");
+                _dialogs.ShowError("Не вдалося відкрити підтримку", ex);
             }
         });
     }
@@ -165,7 +172,8 @@ public class SettingsViewModel : PageViewModelBase
         }
         catch (Exception ex)
         {
-            EditError = Localizer.Translate("Помилка збереження") + ": " + ex.Message;
+            _logger.LogError(ex, "Не вдалося зберегти профіль");
+            EditError = UserErrorMessages.Describe(ex, Localizer);
         }
         finally
         {
@@ -277,6 +285,20 @@ public class SettingsViewModel : PageViewModelBase
         var path = _filePicker.PickSaveFile("focuslab-settings.json", "JSON|*.json");
         if (string.IsNullOrEmpty(path)) return;
 
+        try
+        {
+            WriteExport(path);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Диск повний, немає прав на папку, файл відкритий в іншій програмі тощо.
+            _logger.LogError(ex, "Не вдалося експортувати налаштування");
+            _dialogs.ShowError("Не вдалося експортувати дані", ex);
+        }
+    }
+
+    private void WriteExport(string path)
+    {
         var data = new
         {
             UserName,

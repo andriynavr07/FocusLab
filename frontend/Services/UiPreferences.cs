@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Markup;
+using Microsoft.Extensions.Logging;
 
 namespace Frontend.Services;
 
@@ -263,6 +264,16 @@ public sealed class UiPreferences : ILocalizer
             ["Помилка збереження"] = "Save error",
             ["Не вдалося зберегти профіль."] = "Could not save the profile.",
             ["Не вдалося запустити застосунок"] = "Could not start the app",
+            ["Не вдалося експортувати дані"] = "Could not export the data",
+            ["Не вдалося прочитати налаштування вигляду"] = "Could not read the appearance settings",
+            ["Не вдалося зберегти налаштування вигляду"] = "Could not save the appearance settings",
+            [UserErrorMessages.Database] = "The database is unavailable or locked. Close other programs that use it and try again.",
+            [UserErrorMessages.FileNotFound] = "The file or folder was not found. It may have been moved or deleted.",
+            [UserErrorMessages.AccessDenied] = "Access to the file or folder is denied. Check the permissions.",
+            [UserErrorMessages.FileIo] = "Could not read or write the file. Check the free disk space and whether another program is using it.",
+            [UserErrorMessages.CorruptFile] = "The file is damaged or has an invalid format.",
+            [UserErrorMessages.NoApplication] = "There is no application installed to open this file.",
+            [UserErrorMessages.RecordNotFound] = "The record was not found. It may have already been deleted.",
             ["Не вдалося відкрити робочу область"] = "Could not open the workspace",
             [GlobalExceptionHandler.RecoverableMessage] = "An unexpected error occurred. The app keeps running; details were written to the log.",
             [GlobalExceptionHandler.CriticalMessage] = "A critical error occurred and the app will close. Details were written to the log.",
@@ -318,6 +329,12 @@ public sealed class UiPreferences : ILocalizer
     private UiPreferences() { }
 
     public static UiPreferences Instance { get; } = new();
+
+    /// <summary>Діалоги для помилок налаштувань. Задаються в App після створення хоста; до цього — стандартні.</summary>
+    public IDialogService Dialogs { get; set; } = new WpfDialogService();
+
+    /// <summary>Логер для тих самих помилок (null, поки хост не створено).</summary>
+    public ILogger? Logger { get; set; }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -389,8 +406,7 @@ public sealed class UiPreferences : ILocalizer
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            MessageBox.Show($"Не вдалося прочитати налаштування вигляду:\n{ex.Message}",
-                "FocusLab", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ReportFailure(ex, "Не вдалося прочитати налаштування вигляду");
         }
 
         ThemeManager.Apply(IsLightTheme);
@@ -432,9 +448,18 @@ public sealed class UiPreferences : ILocalizer
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show($"Не вдалося зберегти налаштування вигляду:\n{ex.Message}",
-                "FocusLab", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ReportFailure(ex, "Не вдалося зберегти налаштування вигляду");
         }
+    }
+
+    /// <summary>
+    /// Помилка читання/запису settings.json: подробиці — у лог (якщо логер уже створено),
+    /// користувачу — зрозуміле повідомлення. Застосунок працює далі зі значеннями за замовчуванням / з пам'яті.
+    /// </summary>
+    private void ReportFailure(Exception exception, string title)
+    {
+        Logger?.LogWarning(exception, "{Title}", title);
+        Dialogs.ShowWarning($"{Translate(title)}:\n{UserErrorMessages.Describe(exception, this)}", "FocusLab");
     }
 
     private void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)

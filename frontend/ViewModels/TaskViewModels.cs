@@ -595,9 +595,11 @@ public class TasksViewModel : PageViewModelBase
         }
         catch (Exception ex)
         {
-            System.Windows.Application.Current.Dispatcher.Invoke(() =>
-                MessageBox.Show($"{Localizer.Translate("Не вдалося завантажити теги")}:\n{ex.Message}",
-                    "FocusLab", MessageBoxButton.OK, MessageBoxImage.Error));
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher is null || dispatcher.CheckAccess())
+                _store.Dialogs.ShowError("Не вдалося завантажити теги", ex);
+            else
+                dispatcher.Invoke(() => _store.Dialogs.ShowError("Не вдалося завантажити теги", ex));
         }
     }
 
@@ -649,16 +651,17 @@ public class TasksViewModel : PageViewModelBase
         }
         catch (Exception ex)
         {
-            CatalogError = ex.Message;
+            // Валідація («Тег із такою назвою вже існує.») лишається як є; технічні помилки — зрозумілим текстом.
+            CatalogError = UserErrorMessages.Describe(ex, Localizer);
         }
     }
 
     private async Task DeleteTagAsync()
     {
         if (SelectedTagRecord is not { } tag) return;
-        if (MessageBox.Show(string.Format(Localizer.Translate("Видалити тег «{0}»?"), tag.Name),
-                Localizer.Translate("Підтвердження видалення"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        if (!_store.Dialogs.Confirm(
+                string.Format(Localizer.Translate("Видалити тег «{0}»?"), tag.Name),
+                Localizer.Translate("Підтвердження видалення")))
             return;
 
         try
@@ -671,7 +674,7 @@ public class TasksViewModel : PageViewModelBase
         }
         catch (Exception ex)
         {
-            CatalogError = ex.Message;
+            CatalogError = UserErrorMessages.Describe(ex, Localizer);
         }
     }
 

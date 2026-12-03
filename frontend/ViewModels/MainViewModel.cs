@@ -80,15 +80,14 @@ public class MainViewModel : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Не вдалося прочитати акаунт");
-            MessageBox.Show($"{_localizer.Translate("Не вдалося прочитати акаунт")}:\n{ex.Message}", "FocusLab",
-                MessageBoxButton.OK, MessageBoxImage.Error);
+            _dialogs.ShowError("Не вдалося прочитати акаунт", ex);
             ShowLogin();
         }
     }
 
     private void ShowRegister()
     {
-        var viewModel = new RegisterViewModel(_auth, _localizer);
+        var viewModel = new RegisterViewModel(_auth, _localizer, _loggerFactory.CreateLogger<RegisterViewModel>());
         viewModel.Registered += ShowWorkspace;
         viewModel.LoginRequested += ShowLogin;
         Current = viewModel;
@@ -96,7 +95,8 @@ public class MainViewModel : ViewModelBase
 
     private void ShowLogin()
     {
-        var viewModel = new LoginViewModel(_auth, ShowWorkspace, _localizer);
+        var viewModel = new LoginViewModel(
+            _auth, ShowWorkspace, _localizer, _dialogs, _loggerFactory.CreateLogger<LoginViewModel>());
         viewModel.RegisterRequested += ShowRegister;
         Current = viewModel;
     }
@@ -111,9 +111,7 @@ public class MainViewModel : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Не вдалося відкрити робочу область");
-            MessageBox.Show(
-                $"{_localizer.Translate("Не вдалося відкрити робочу область")}.\n{_localizer.Translate(GlobalExceptionHandler.RecoverableMessage)}",
-                "FocusLab", MessageBoxButton.OK, MessageBoxImage.Error);
+            _dialogs.ShowError("Не вдалося відкрити робочу область", ex);
             Logout();
         }
     }
@@ -145,8 +143,7 @@ public class MainViewModel : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Не вдалося завантажити профіль");
-            MessageBox.Show($"{_localizer.Translate("Не вдалося завантажити профіль")}:\n{ex.Message}", "FocusLab",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            _dialogs.ShowError("Не вдалося завантажити профіль", ex);
         }
     }
 

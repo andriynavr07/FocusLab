@@ -58,7 +58,9 @@ public class WorkspaceViewModel : ViewModelBase
             filePicker, launcher, loggerFactory?.CreateLogger<DashboardViewModel>());
         _tasks = new TasksViewModel(_taskStore, _catalog);
         _calendar = new CalendarViewModel(_taskStore);
-        _settings = new SettingsViewModel(_timer, auth ?? throw new ArgumentNullException(nameof(auth)), filePicker, launcher, _taskStore.Localizer);
+        _settings = new SettingsViewModel(
+            _timer, auth ?? throw new ArgumentNullException(nameof(auth)), filePicker, launcher, _taskStore.Localizer,
+            _taskStore.Dialogs, loggerFactory?.CreateLogger<SettingsViewModel>());
         _currentPage = _dashboard;
         _taskStore.Changed += OnTasksChanged;
         _dashboard.EditTaskRequested += OpenEditTask;

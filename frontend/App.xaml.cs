@@ -109,6 +109,10 @@ public partial class App : Application
 
             await _host.StartAsync();
 
+            // Помилки читання/запису settings.json відтепер теж потрапляють у лог і йдуть через IDialogService.
+            UiPreferences.Instance.Dialogs = _host.Services.GetRequiredService<IDialogService>();
+            UiPreferences.Instance.Logger = _host.Services.GetRequiredService<ILogger<UiPreferences>>();
+
             var logger = _host.Services.GetRequiredService<ILogger<App>>();
             logger.LogInformation("FocusLab запускається: версія {Version}, ОС {OS}",
                 typeof(App).Assembly.GetName().Version, Environment.OSVersion);
@@ -126,7 +130,7 @@ public partial class App : Application
             _host = null;
 
             MessageBox.Show(
-                $"{UiPreferences.Instance.Translate("Не вдалося запустити застосунок")}:\n{ex.Message}",
+                $"{UiPreferences.Instance.Translate("Не вдалося запустити застосунок")}:\n{UserErrorMessages.Describe(ex, UiPreferences.Instance)}",
                 "FocusLab",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
