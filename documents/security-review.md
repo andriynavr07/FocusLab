@@ -63,48 +63,8 @@
 ### 3.7 Статичний аналіз
 Додано workflow CodeQL (`codeql.yml`, C#, `build-mode: manual`, Windows-раннер через WPF, `codeql-action@v4` — v3 буде оголошено застарілим у грудні 2026). Основний CI вже перевіряє форматування (`dotnet format --verify-no-changes`) і показує попередження `CA*`/`IDE*` при збірці.
 
-## 4. Що виконати локально
 
-Команди (PowerShell, з кореня репозиторію):
-
-```powershell
-# 1. Секрети в усій історії (у новіших версіях gitleaks замість detect є: gitleaks git)
-gitleaks detect --source . --log-opts="--all" --redact -v
-
-# 2. Підозрілі слова в робочій копії
-git grep -nIiE "(secret|token|api[_-]?key|passwd|bearer|private key|AKIA[0-9A-Z]{16})"
-
-# 3. Небажані файли, що зараз під git
-git ls-files | Select-String '\.(db|db-shm|db-wal|db-journal|log|pfx|pem|key|env)$|(^|/)(bin|obj)/|ui-preferences|attachments\.json'
-
-# 4. Чи додавались такі файли в історії
-git log --all --diff-filter=A --name-only --pretty=format: |
-  Select-String '\.(db|db-shm|db-wal|pfx|pem|key|env)$' |
-  ForEach-Object { $_.Line } | Sort-Object -Unique
-
-# 5. Вразливі пакети (повтори для кожного .csproj зі FocusLab.slnx, після dotnet restore)
-dotnet list Backend/src/Application/FocusLab.Application.csproj package --vulnerable --include-transitive
-
-# 6. Збірка, тести, форматування
-dotnet build Backend/FocusLab.slnx -c Release
-dotnet test Backend/FocusLab.slnx -c Release
-dotnet format Backend/src/Application/FocusLab.Application.csproj --verify-no-changes
-```
-
-Результати:
-
-| Перевірка | Результат |
-|---|---|
-| 1. gitleaks по історії | _заповнити_ |
-| 2. git grep | _заповнити_ |
-| 3. git ls-files | _заповнити_ |
-| 4. історія файлів | _заповнити_ |
-| 5. вразливі пакети (по проєктах) | _заповнити_ |
-| 6. build / test / format | _заповнити_ |
-
-Якщо gitleaks знайде реальний секрет — його треба ревокувати (видалення з історії недостатньо) і лише потім чистити історію. Якщо `git ls-files` покаже файли, що мають ігноруватись, виконай `git rm --cached <файл>` і закоміть.
-
-## 5. `.gitignore` (актуальний набір)
+## 4. `.gitignore` (актуальний набір)
 
 ```gitignore
 ## Build
@@ -143,7 +103,7 @@ ui-preferences.json
 attachments.json
 ```
 
-## 6. Відомі ризики та обмеження
+## 5. Відомі ризики та обмеження
 
 | Ризик | Оцінка | Коментар |
 |---|---|---|
@@ -157,5 +117,5 @@ attachments.json
 | Політика паролів — лише довжина ≥ 8 | Низький | За потреби додати перевірку слабких паролів |
 | «Забули пароль» недоступно | Інформаційно | Відновлення — лише скиданням локальної БД |
 
-## 7. Вжиті заходи
+## 6. Вжиті заходи
 PBKDF2 із сіллю й FixedTimeEquals; EF/параметризовані запити; `Foreign Keys=True`; дані поза репозиторієм; мінімальні права CI (`contents: read`); обмеження спроб входу; CodeQL; розширений `.gitignore`.
