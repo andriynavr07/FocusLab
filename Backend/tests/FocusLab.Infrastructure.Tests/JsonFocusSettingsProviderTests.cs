@@ -76,4 +76,28 @@ public sealed class JsonFocusSettingsProviderTests : IDisposable
 
         reloaded.Current.Should().Be(saved);
     }
+
+    [Fact]
+    public void NotificationToggles_SurviveRestart()
+    {
+        // #130: вимкнені перемикачі зберігаються після перезапуску.
+        new JsonFocusSettingsProvider(SettingsPath).Save(new FocusSettings { PlaySounds = false, NotifyBreaks = false });
+
+        var reloaded = new JsonFocusSettingsProvider(SettingsPath);
+
+        reloaded.Current.PlaySounds.Should().BeFalse();
+        reloaded.Current.NotifyBreaks.Should().BeFalse();
+    }
+
+    [Fact]
+    public void OldFileWithoutNotificationToggles_KeepsThemOn()
+    {
+        File.WriteAllText(SettingsPath, """{ "focus": { "FocusMinutes": 30 } }""");
+
+        var provider = new JsonFocusSettingsProvider(SettingsPath);
+
+        provider.Current.FocusMinutes.Should().Be(30);
+        provider.Current.PlaySounds.Should().BeTrue();
+        provider.Current.NotifyBreaks.Should().BeTrue();
+    }
 }

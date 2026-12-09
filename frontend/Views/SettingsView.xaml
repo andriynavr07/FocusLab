@@ -135,11 +135,15 @@
                             <Border Style="{StaticResource Card}" Margin="0,24,0,0">
                                 <StackPanel>
                                     <TextBlock Text="{loc:Translate Text=&quot;Сповіщення&quot;}" FontWeight="Bold" FontSize="15" Margin="0,0,0,6"/>
+                                    <!-- Ще не реалізовано (#130): перемикач вимкнений, щоб не вдавав, ніби щось змінює. -->
                                     <Border Style="{StaticResource SettingRow}">
                                         <Grid>
                                             <TextBlock Text="{loc:Translate Text=&quot;Сповіщення про завдання&quot;}" Foreground="{DynamicResource FlMuted}"/>
-                                            <CheckBox Style="{StaticResource FlSwitch}" HorizontalAlignment="Right"
-                                                      IsChecked="{Binding NotifyTasks, Mode=TwoWay}"/>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                <TextBlock Text="{loc:Translate Text=&quot;Скоро&quot;}" Foreground="{DynamicResource FlMuted}"
+                                                           FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                <CheckBox Style="{StaticResource FlSwitch}" IsChecked="False" IsEnabled="False" Opacity="0.5"/>
+                                            </StackPanel>
                                         </Grid>
                                     </Border>
                                     <Border Style="{StaticResource SettingRow}">
@@ -149,11 +153,15 @@
                                                       IsChecked="{Binding NotifyBreaks, Mode=TwoWay}"/>
                                         </Grid>
                                     </Border>
+                                    <!-- Ще не реалізовано (#130): перемикач вимкнений, щоб не вдавав, ніби щось змінює. -->
                                     <Border Style="{StaticResource SettingRow}">
                                         <Grid>
                                             <TextBlock Text="{loc:Translate Text=&quot;Щоденний звіт&quot;}" Foreground="{DynamicResource FlMuted}"/>
-                                            <CheckBox Style="{StaticResource FlSwitch}" HorizontalAlignment="Right"
-                                                      IsChecked="{Binding DailyReport, Mode=TwoWay}"/>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                <TextBlock Text="{loc:Translate Text=&quot;Скоро&quot;}" Foreground="{DynamicResource FlMuted}"
+                                                           FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                <CheckBox Style="{StaticResource FlSwitch}" IsChecked="False" IsEnabled="False" Opacity="0.5"/>
+                                            </StackPanel>
                                         </Grid>
                                     </Border>
                                     <Border Style="{StaticResource SettingRow}" BorderThickness="0" Padding="0,12,0,0">

@@ -268,4 +268,46 @@ public sealed class FocusTimerServiceTests
 
         sut.PhaseDuration.Should().Be(TimeSpan.FromMinutes(50));
     }
+
+    // ───── перемикачі сповіщень (#130) ─────
+
+    [Fact]
+    public async Task SoundsOff_IntervalEnd_DoesNotPlaySound_ButStillNotifies()
+    {
+        using var sut = CreateSut(new FocusSettings { AutoStartNext = false, PlaySounds = false });
+        sut.Start(1);
+
+        _clock.Advance(TimeSpan.FromMinutes(25));
+        await sut.TickAsync();
+
+        _sound.DidNotReceive().PlayIntervalCompleted();
+        _notifications.Received(1).NotifyIntervalCompleted(TimerPhase.Focus, TimerPhase.ShortBreak);
+    }
+
+    [Fact]
+    public async Task BreakRemindersOff_IntervalEnd_DoesNotNotify_ButStillPlaysSound()
+    {
+        using var sut = CreateSut(new FocusSettings { AutoStartNext = false, NotifyBreaks = false });
+        sut.Start(1);
+
+        _clock.Advance(TimeSpan.FromMinutes(25));
+        await sut.TickAsync();
+
+        _sound.Received(1).PlayIntervalCompleted();
+        _notifications.DidNotReceiveWithAnyArgs().NotifyIntervalCompleted(default, default);
+    }
+
+    [Fact]
+    public async Task TogglesChangedWhileRunning_TakeEffectAtNextIntervalEnd()
+    {
+        using var sut = CreateSut();
+        sut.Start(1);
+        _settings.Current.Returns(new FocusSettings { AutoStartNext = false, PlaySounds = false, NotifyBreaks = false });
+
+        _clock.Advance(TimeSpan.FromMinutes(25));
+        await sut.TickAsync();
+
+        _sound.DidNotReceive().PlayIntervalCompleted();
+        _notifications.DidNotReceiveWithAnyArgs().NotifyIntervalCompleted(default, default);
+    }
 }

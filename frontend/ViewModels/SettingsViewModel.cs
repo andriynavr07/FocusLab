@@ -50,7 +50,6 @@ public class SettingsViewModel : PageViewModelBase
     private string _editError = "";
     private bool _isSavingProfile;
     private bool _isEditOpen, _isDeleteOpen;
-    private bool _notifyTasks = true, _notifyBreaks = true, _dailyReport, _sounds = true;
     private readonly TimerViewModel _timer;
     private readonly IAuthService _auth;
     private readonly IFilePickerService _filePicker;
@@ -210,10 +209,21 @@ public class SettingsViewModel : PageViewModelBase
     }
 
     // ----- перемикачі -----
-    public bool NotifyTasks { get => _notifyTasks; set => SetField(ref _notifyTasks, value); }
-    public bool NotifyBreaks { get => _notifyBreaks; set => SetField(ref _notifyBreaks, value); }
-    public bool DailyReport { get => _dailyReport; set => SetField(ref _dailyReport, value); }
-    public bool Sounds { get => _sounds; set => SetField(ref _sounds, value); }
+    // Як і тривалості, зберігаються через TimerViewModel у settings.json, а FocusTimerService їх враховує (#130).
+    public bool NotifyBreaks
+    {
+        get => _timer.NotifyBreaks;
+        set => _timer.NotifyBreaks = value;
+    }
+
+    public bool Sounds
+    {
+        get => _timer.PlaySounds;
+        set => _timer.PlaySounds = value;
+    }
+
+    // «Сповіщення про завдання» і «Щоденний звіт» ще не реалізовані: у вікні вони вимкнені й позначені «Скоро».
+    // Окремих властивостей немає, щоб перемикач не вдавав, ніби щось зберігає.
 
     // ----- стандартні таймери -----
     // Джерело правди — TimerViewModel (settings.json); сетер передає значення туди, а він зберігає файл.
@@ -261,6 +271,12 @@ public class SettingsViewModel : PageViewModelBase
             case nameof(TimerViewModel.SessionsPerRound):
                 OnPropertyChanged(nameof(SessionsDefault));
                 OnPropertyChanged(nameof(SessionsDefaultText));
+                break;
+            case nameof(TimerViewModel.PlaySounds):
+                OnPropertyChanged(nameof(Sounds));
+                break;
+            case nameof(TimerViewModel.NotifyBreaks):
+                OnPropertyChanged(nameof(NotifyBreaks));
                 break;
         }
     }
@@ -340,9 +356,7 @@ public class SettingsViewModel : PageViewModelBase
             Email,
             Language = SelectedLanguage,
             DarkTheme = IsDarkTheme,
-            NotifyTasks,
             NotifyBreaks,
-            DailyReport,
             Sounds,
             WorkDefault,
             BreakDefault,
