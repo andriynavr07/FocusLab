@@ -172,72 +172,18 @@ public partial class App : Application
         if (_closeConfirmed || _host is null)
             return;
 
-        var timer = _host.Services.GetRequiredService<IFocusTimerService>();
-        if (!timer.HasActiveSession && timer.PendingUnsavedSessions == 0)
+        var guard = new AppCloseGuard(
+            _host.Services.GetRequiredService<IFocusTimerService>(),
+            _host.Services.GetRequiredService<IDialogService>(),
+            UiPreferences.Instance,
+            _host.Services.GetRequiredService<ILogger<App>>());
+        if (!guard.NeedsConfirmation)
             return;
 
+        // Скасовуємо закриття синхронно (до першого await), а після відповіді закриваємо вікно знову.
         e.Cancel = true;
-        if (!timer.HasActiveSession)
-        {
-            var retry = MessageBox.Show(
-                UiPreferences.Instance.Translate("Попередню фокус-сесію не вдалося записати.\n\nТак — повторити збереження.\nНі — закрити без збереження цієї сесії.\nСкасувати — продовжити роботу."),
-                "FocusLab",
-                MessageBoxButton.YesNoCancel,
-                MessageBoxImage.Warning);
-            if (retry == MessageBoxResult.Cancel)
-                return;
-
-            if (retry == MessageBoxResult.Yes)
-            {
-                await timer.RetryPendingAsync();
-                if (timer.PendingUnsavedSessions > 0)
-                {
-                    MessageBox.Show(
-                        UiPreferences.Instance.Translate("Не вдалося зберегти сесію. Вона залишиться в пам'яті, поки застосунок відкритий."),
-                        "FocusLab",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
-                    return;
-                }
-            }
-
-            _closeConfirmed = true;
-            (sender as Window)?.Close();
+        if (!await guard.ConfirmCloseAsync())
             return;
-        }
-
-        var answer = MessageBox.Show(
-            UiPreferences.Instance.Translate("Фокус-сесія ще триває.\n\nТак — закрити й зберегти її як перервану.\nНі — закрити без збереження незавершеної сесії.\nСкасувати — продовжити роботу."),
-            "FocusLab",
-            MessageBoxButton.YesNoCancel,
-            MessageBoxImage.Warning);
-        if (answer == MessageBoxResult.Cancel)
-            return;
-
-        try
-        {
-            await timer.StopAsync(saveInterruptedSession: answer == MessageBoxResult.Yes);
-            if (answer == MessageBoxResult.Yes && timer.PendingUnsavedSessions > 0)
-            {
-                MessageBox.Show(
-                    UiPreferences.Instance.Translate("Не вдалося записати перервану сесію. Спробуйте закрити ще раз, щоб повторити збереження."),
-                    "FocusLab",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-                return;
-            }
-        }
-        catch (Exception ex)
-        {
-            _host.Services.GetRequiredService<ILogger<App>>()
-                .LogWarning(ex, "Не вдалося зберегти перервану сесію при закритті");
-            MessageBox.Show(
-                UiPreferences.Instance.Translate("Не вдалося завершити фокус-сесію. Застосунок залишився відкритим."),
-                "FocusLab",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
-            return;
-        }
 
         _closeConfirmed = true;
         (sender as Window)?.Close();
