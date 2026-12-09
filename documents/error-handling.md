@@ -68,3 +68,5 @@ Remove-Item Env:FOCUSLAB_TEST_CRASH    # прибрати змінну післ�
 ```
 
 Очікуваний результат: з'являється повідомлення (для `domain` та `critical` — про закриття), а в `%APPDATA%\FocusLab\logs\focuslab-*.log` є запис «Необроблений виняток» зі стеком і текстом `Test ... exception`.
+
+Результати ручної перевірки кожного режиму записуються в [final-testing.md](final-testing.md) (#132).
