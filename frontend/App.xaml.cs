@@ -115,7 +115,7 @@ public partial class App : Application
 
             var logger = _host.Services.GetRequiredService<ILogger<App>>();
             logger.LogInformation("FocusLab запускається: версія {Version}, ОС {OS}",
-                typeof(App).Assembly.GetName().Version, Environment.OSVersion);
+                AppVersion.Current, Environment.OSVersion);
 
             var dbFactory = _host.Services.GetRequiredService<IDbContextFactory<AppDbContext>>();
             await DatabaseInitializer.InitializeAsync(

@@ -254,7 +254,8 @@ public class SettingsViewModel : PageViewModelBase
             accent.RefreshLanguage();
     }
 
-    public string VersionText => Localizer.Translate("Версія v0.0.1");
+    /// <summary>Версія береться зі збірки (&lt;Version&gt; у frontend.csproj), щоб не дублювати її в коді (#133).</summary>
+    public string VersionText => string.Format(Localizer.Translate("Версія v{0}"), AppVersion.Current);
 
     // ----- модалки -----
     public bool IsEditOpen { get => _isEditOpen; set => SetField(ref _isEditOpen, value); }

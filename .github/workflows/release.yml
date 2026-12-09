@@ -1,0 +1,63 @@
+name: Release
+
+# Реліз (#133): git tag v1.0.0 && git push origin v1.0.0
+# Збирає й тестує проєкт, публікує self-contained збірку для Windows x64
+# (запускається на ПК без .NET і Visual Studio) і створює GitHub Release з архівом.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write   # потрібно, щоб створити GitHub Release
+
+jobs:
+  release:
+    name: release
+    runs-on: windows-latest   # WPF збирається лише на Windows
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      # Тег має збігатися з <Version> у frontend/frontend.csproj, інакше застосунок покаже іншу версію.
+      - name: Check tag matches project version
+        shell: pwsh
+        run: |
+          [xml]$project = Get-Content frontend/frontend.csproj
+          $version = ($project.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
+          $tag = '${{ github.ref_name }}'
+          if ("v$version" -ne $tag) {
+            Write-Host "::error title=Version::Тег $tag не збігається з <Version>$version</Version> у frontend.csproj"
+            exit 1
+          }
+          "VERSION=$version" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Restore
+        run: dotnet restore Backend/FocusLab.slnx
+
+      - name: Build
+        run: dotnet build Backend/FocusLab.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test Backend/FocusLab.slnx --configuration Release --no-build
+
+      - name: Publish (win-x64, self-contained)
+        run: dotnet publish frontend/frontend.csproj --configuration Release --runtime win-x64 --self-contained true --output publish/FocusLab
+
+      - name: Archive
+        shell: pwsh
+        run: Compress-Archive -Path publish/FocusLab/* -DestinationPath "FocusLab-$env:VERSION-win-x64.zip"
+
+      - name: Create GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = if (Test-Path "documents/release-notes/${{ github.ref_name }}.md") { "--notes-file=documents/release-notes/${{ github.ref_name }}.md" } else { "--generate-notes" }
+          gh release create '${{ github.ref_name }}' "FocusLab-$env:VERSION-win-x64.zip" --title "FocusLab ${{ github.ref_name }}" $notes

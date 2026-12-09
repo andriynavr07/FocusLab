@@ -246,7 +246,7 @@ public sealed class UiPreferences : ILocalizer
             ["Помаранчевий"] = "Orange",
             ["Червоний"] = "Red",
             ["Прострочено"] = "Overdue",
-            ["Версія v0.0.1"] = "Version v0.0.1",
+            ["Версія v{0}"] = "Version v{0}",
             ["Відновлення пароля недоступне для локального акаунта."] = "Password recovery is unavailable for a local account.",
             ["Відновлення пароля"] = "Password recovery",
             ["Невірна пошта або пароль."] = "Incorrect email or password.",
