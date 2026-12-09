@@ -251,4 +251,63 @@ public class TaskBoardStoreTests
 
         await _service.Received(1).CreateAsync(Arg.Is<TaskDto>(d => d.Priority == priority), Arg.Any<CancellationToken>());
     }
+
+    // ───── проєкт задачі (#128) ─────
+
+    [Fact]
+    public async Task Load_MapsProjectToRow()
+    {
+        var dto = Dto(1);
+        dto.Project = "Диплом";
+        _service.GetAllAsync(Arg.Any<CancellationToken>()).Returns(new List<TaskDto> { dto });
+        var store = CreateStore();
+
+        await store.LoadAsync();
+
+        store.Rows.Single().Project.Should().Be("Диплом");
+    }
+
+    [Fact]
+    public async Task EditTitle_KeepsProjectOfLoadedTask()
+    {
+        // Регресія #128: TaskRow не мав поля Project, тож кожне оновлення записувало в БД Project = null.
+        var dto = Dto(5, "Old");
+        dto.Project = "Диплом";
+        _service.GetAllAsync(Arg.Any<CancellationToken>()).Returns(new List<TaskDto> { dto });
+        var store = CreateStore();
+        await store.LoadAsync();
+
+        store.Rows.Single().Title = "Renamed";
+        await WaitUntilAsync(() => CalledUpdate(_service.ReceivedCalls()));
+
+        await _service.Received(1).UpdateAsync(
+            Arg.Is<TaskDto>(d => d.Id == 5 && d.Title == "Renamed" && d.Project == "Диплом"),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task EditTitle_TaskWithoutProject_SendsNullProject()
+    {
+        _service.GetAllAsync(Arg.Any<CancellationToken>()).Returns(new List<TaskDto> { Dto(5, "Old") });
+        var store = CreateStore();
+        await store.LoadAsync();
+
+        store.Rows.Single().Title = "Renamed";
+        await WaitUntilAsync(() => CalledUpdate(_service.ReceivedCalls()));
+
+        await _service.Received(1).UpdateAsync(
+            Arg.Is<TaskDto>(d => d.Id == 5 && d.Project == null), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Add_PassesProjectToCreate()
+    {
+        _service.CreateAsync(Arg.Any<TaskDto>(), Arg.Any<CancellationToken>()).Returns(Dto(9, "New"));
+        var store = CreateStore();
+
+        store.Add(new TaskRow(_clock, TestLocalizers.Ukrainian) { Title = "New", Project = "Диплом" });
+        await WaitUntilAsync(() => _service.ReceivedCalls().Any(c => c.GetMethodInfo().Name == nameof(ITaskService.CreateAsync)));
+
+        await _service.Received(1).CreateAsync(Arg.Is<TaskDto>(d => d.Project == "Диплом"), Arg.Any<CancellationToken>());
+    }
 }

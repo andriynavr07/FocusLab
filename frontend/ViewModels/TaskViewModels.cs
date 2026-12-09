@@ -36,6 +36,7 @@ public class TaskRow : BoardBase
     private string _title = "";
     private string _priorityKey = "Low";
     private string _description = "";
+    private string? _project;
     private DateTime _dueDate;
     private int _resourceCount;
     private int _id;
@@ -76,6 +77,12 @@ public class TaskRow : BoardBase
         }
     }
     public string Description { get => _description; set => SetField(ref _description, value); }
+
+    /// <summary>
+    /// Назва проєкту задачі. У формі задачі її поки не редагують, але поле треба тримати в рядку:
+    /// інакше кожне збереження задачі записувало б у БД Project = null (#128).
+    /// </summary>
+    public string? Project { get => _project; set => SetField(ref _project, value); }
     public DateTime DueDate
     {
         get => _dueDate;

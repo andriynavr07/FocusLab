@@ -52,6 +52,34 @@ public sealed class TaskCatalogIntegrationTests
         afterDelete.Subtasks.Should().ContainSingle().Which.Title.Should().Be("Run checks");
     }
 
+    [Fact]
+    public async Task UpdatingTaskTitle_KeepsItsProjectInDatabase()
+    {
+        // #128: після редагування задачі її project у БД не змінюється.
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        var factory = new TestDbContextFactory(options);
+
+        await using (var db = await factory.CreateDbContextAsync())
+            await db.Database.MigrateAsync();
+
+        var catalog = new CatalogService(factory);
+        var project = await catalog.SaveProjectAsync(new ProjectDto(0, "Диплом", "#10B981"));
+        var tasks = new TaskService(new TaskRepository(factory), new FakeClock());
+        var saved = await tasks.CreateAsync(new TaskDto { Title = "Розділ 1", Project = project.Name });
+
+        var loaded = (await tasks.GetAllAsync()).Single(task => task.Id == saved.Id);
+        loaded.Title = "Розділ 1 (чернетка)";
+        await tasks.UpdateAsync(loaded);
+
+        var reloaded = (await tasks.GetAllAsync()).Single(task => task.Id == saved.Id);
+        reloaded.Title.Should().Be("Розділ 1 (чернетка)");
+        reloaded.Project.Should().Be("Диплом");
+    }
+
     private sealed class TestDbContextFactory(DbContextOptions<AppDbContext> options)
         : IDbContextFactory<AppDbContext>
     {
