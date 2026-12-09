@@ -16,7 +16,6 @@ public class LoginViewModel : PageViewModelBase
     private string _password = string.Empty;
     private string _errorMessage = string.Empty;
     private bool _isBusy;
-    private bool _rememberMe;
 
     public event Action? RegisterRequested;
 
@@ -49,12 +48,6 @@ public class LoginViewModel : PageViewModelBase
     }
 
     protected override void OnLanguageChanged() => OnPropertyChanged(nameof(ErrorMessage));
-
-    public bool RememberMe
-    {
-        get => _rememberMe;
-        set { _rememberMe = value; OnPropertyChanged(); }
-    }
 
     public ICommand LoginCommand { get; }
     public ICommand NavigateToRegisterCommand { get; }

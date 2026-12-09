@@ -191,15 +191,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
-                        <CheckBox Grid.Column="0"
-                                  Content="{loc:Translate Text=&quot;Запамʼятати мене&quot;}"
-                                  IsChecked="{Binding RememberMe, Mode=TwoWay}"
-                                  FontFamily="{StaticResource MainFontFamily}"
-                                  FontSize="{StaticResource ControlFontSize}"
-                                  Foreground="{DynamicResource FlMuted}"
-                                  VerticalContentAlignment="Center"
-                                  VerticalAlignment="Center"/>
-
+                        <!-- «Запамʼятати мене» прибрано (#129): локальний акаунт без сесій, перемикач нічого не робив. -->
                         <Button Grid.Column="1"
                                 Content="{loc:Translate Text=&quot;Забули пароль?&quot;}"
                                 FontSize="{StaticResource ControlFontSize}"
