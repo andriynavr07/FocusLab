@@ -242,8 +242,12 @@ public sealed class FocusTimerService : IFocusTimerService, IDisposable
 
             try
             {
-                _sound.PlayIntervalCompleted();
-                _notifications.NotifyIntervalCompleted(args.Finished, args.Next);
+                // Перемикачі з Налаштувань (#130): вимкнений перемикач справді вимикає звук / сповіщення.
+                var settings = _settings.Current;
+                if (settings.PlaySounds)
+                    _sound.PlayIntervalCompleted();
+                if (settings.NotifyBreaks)
+                    _notifications.NotifyIntervalCompleted(args.Finished, args.Next);
             }
             catch (Exception ex)
             {

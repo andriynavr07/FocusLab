@@ -21,6 +21,15 @@ public sealed record FocusSettings
     /// Рішення з розділу «Питання, які ще потрібно вирішити» — узгодити з командою.
     /// </summary>
     public bool SaveInterruptedSessions { get; init; } = true;
+
+    /// <summary>Перемикач «Звуки сповіщень»: звук після завершення інтервалу (#130).</summary>
+    public bool PlaySounds { get; init; } = true;
+
+    /// <summary>
+    /// Перемикач «Нагадування про перерву»: системне сповіщення, коли фокус-сесія закінчилась
+    /// і почалась перерва (або перерва закінчилась) (#130).
+    /// </summary>
+    public bool NotifyBreaks { get; init; } = true;
 }
 
 public sealed record IntervalCompletedEventArgs(TimerPhase Finished, TimerPhase Next, int? TaskId);

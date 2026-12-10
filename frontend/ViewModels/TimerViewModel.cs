@@ -61,6 +61,8 @@ public sealed class TimerViewModel : PageViewModelBase, IDisposable
     private int _sessionsPerRound;
     private bool _autoStart;
     private bool _saveInterruptedSessions;
+    private bool _playSounds;
+    private bool _notifyBreaks;
     private FocusTaskOption? _selectedTaskOption;
     private bool _isFocusMode;
     private string _selectedNoise = "Звуки природи";
@@ -98,6 +100,8 @@ public sealed class TimerViewModel : PageViewModelBase, IDisposable
         _sessionsPerRound = s.SessionsBeforeLongBreak;
         _autoStart = s.AutoStartNext;
         _saveInterruptedSessions = s.SaveInterruptedSessions;
+        _playSounds = s.PlaySounds;
+        _notifyBreaks = s.NotifyBreaks;
 
         Presets = new ObservableCollection<PresetOption>
         {
@@ -197,6 +201,20 @@ public sealed class TimerViewModel : PageViewModelBase, IDisposable
     {
         get => _saveInterruptedSessions;
         set { if (SetField(ref _saveInterruptedSessions, value)) ScheduleSave(); }
+    }
+
+    /// <summary>Перемикач «Звуки сповіщень» зі сторінки Налаштувань (#130); зберігається в settings.json.</summary>
+    public bool PlaySounds
+    {
+        get => _playSounds;
+        set { if (SetField(ref _playSounds, value)) ScheduleSave(); }
+    }
+
+    /// <summary>Перемикач «Нагадування про перерву» зі сторінки Налаштувань (#130); зберігається в settings.json.</summary>
+    public bool NotifyBreaks
+    {
+        get => _notifyBreaks;
+        set { if (SetField(ref _notifyBreaks, value)) ScheduleSave(); }
     }
 
     public FocusTaskOption? SelectedTaskOption
@@ -401,7 +419,9 @@ public sealed class TimerViewModel : PageViewModelBase, IDisposable
                 LongBreakMinutes = (int)Math.Round(_long),
                 SessionsBeforeLongBreak = _sessionsPerRound,
                 AutoStartNext = _autoStart,
-                SaveInterruptedSessions = _saveInterruptedSessions
+                SaveInterruptedSessions = _saveInterruptedSessions,
+                PlaySounds = _playSounds,
+                NotifyBreaks = _notifyBreaks
             });
         }
         catch (Exception ex)

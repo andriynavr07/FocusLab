@@ -170,4 +170,28 @@ public sealed class SettingsPersistenceTests : IDisposable
         act.Should().Throw<ArgumentException>();
         preferences.AccentColor.Should().BeNull();
     }
+
+    // ───── перемикачі сповіщень (#130) ─────
+
+    [Fact]
+    public void Notification_toggles_show_the_saved_values()
+    {
+        var settings = CreateSettings(CreateTimer(new FocusSettings { PlaySounds = false, NotifyBreaks = false }));
+
+        settings.Sounds.Should().BeFalse();
+        settings.NotifyBreaks.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Turning_toggles_off_saves_them_to_settings_json()
+    {
+        var timer = CreateTimer(new FocusSettings());
+        var settings = CreateSettings(timer);
+
+        settings.Sounds = false;
+        settings.NotifyBreaks = false;
+        timer.Dispose(); // записує відкладене збереження одразу
+
+        _provider.Received().Save(Arg.Is<FocusSettings>(s => !s.PlaySounds && !s.NotifyBreaks));
+    }
 }

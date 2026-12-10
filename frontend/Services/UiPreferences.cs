@@ -91,6 +91,7 @@ public sealed class UiPreferences : ILocalizer
             ["Нагадування про перерву"] = "Break reminders",
             ["Щоденний звіт"] = "Daily report",
             ["Звуки сповіщень"] = "Notification sounds",
+            ["Скоро"] = "Coming soon",
             ["Стандартні таймери"] = "Default timers",
             ["Робота за замовчуванням"] = "Default work duration",
             ["Перерва за замовчуванням"] = "Default break duration",
