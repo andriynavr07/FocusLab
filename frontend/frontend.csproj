@@ -14,6 +14,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Тести створюють окремий UiPreferences зі своєю папкою (internal-конструктор). -->
+    <InternalsVisibleTo Include="FocusLab.Frontend.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Backend\src\Application\FocusLab.Application.csproj" />
     <ProjectReference Include="..\Backend\src\Infrastructure\FocusLab.Infrastructure.csproj" />
   </ItemGroup>

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Markup;
@@ -125,7 +126,6 @@ public sealed class UiPreferences : ILocalizer
             ["Ел. пошта"] = "Email",
             ["Пароль"] = "Password",
             ["Введіть пароль"] = "Enter password",
-            ["Запамʼятати мене"] = "Remember me",
             ["Забули пароль?"] = "Forgot password?",
             ["Увійти"] = "Sign in",
             ["Ще не зареєстровані?"] = "Don't have an account yet?",
@@ -325,8 +325,10 @@ public sealed class UiPreferences : ILocalizer
     private string? _filePath;
     private bool _isLightTheme;
     private string _language = "Українська";
+    private string? _accentColor;
 
-    private UiPreferences() { }
+    // internal — щоб тести створювали окремий екземпляр зі своєю папкою, а не чіпали Instance.
+    internal UiPreferences() { }
 
     public static UiPreferences Instance { get; } = new();
 
@@ -370,6 +372,21 @@ public sealed class UiPreferences : ILocalizer
         }
     }
 
+    /// <summary>
+    /// Акцентний колір у форматі #RRGGBB, обраний у Налаштуваннях (#129).
+    /// null — користувач нічого не обирав, діє колір із теми.
+    /// </summary>
+    public string? AccentColor
+    {
+        get => _accentColor;
+        private set
+        {
+            if (_accentColor == value) return;
+            _accentColor = value;
+            OnPropertyChanged();
+        }
+    }
+
     public string ThemeButtonText => IsLightTheme ? "Dark" : "Light";
     public string LanguageButtonText => Language == "Українська" ? "EN" : "UA";
 
@@ -402,6 +419,8 @@ public sealed class UiPreferences : ILocalizer
             {
                 IsLightTheme = stored.IsLightTheme;
                 Language = stored.Language == "English" ? "English" : "Українська";
+                // Старі файли не мають Accent; некоректне значення (файл змінено вручну) ігноруємо.
+                AccentColor = IsValidAccent(stored.Accent) ? stored.Accent!.ToUpperInvariant() : null;
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -410,6 +429,7 @@ public sealed class UiPreferences : ILocalizer
         }
 
         ThemeManager.Apply(IsLightTheme);
+        ThemeManager.ApplyAccent(AccentColor);
     }
 
     public void ToggleTheme()
@@ -421,6 +441,20 @@ public sealed class UiPreferences : ILocalizer
         ThemeManager.Apply(IsLightTheme);
         Save();
     }
+
+    /// <summary>Застосовує акцентний колір і зберігає його, щоб він лишався після перезапуску (#129).</summary>
+    public void SetAccent(string hex)
+    {
+        if (!IsValidAccent(hex))
+            throw new ArgumentException("Колір має бути у форматі #RRGGBB.", nameof(hex));
+
+        AccentColor = hex.ToUpperInvariant();
+        ThemeManager.ApplyAccent(AccentColor);
+        Save();
+    }
+
+    private static bool IsValidAccent(string? hex)
+        => hex is not null && Regex.IsMatch(hex, "^#[0-9A-Fa-f]{6}$", RegexOptions.CultureInvariant);
 
     public void ToggleLanguage()
         => SetLanguage(Language == "Українська" ? "English" : "Українська");
@@ -443,7 +477,7 @@ public sealed class UiPreferences : ILocalizer
             Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
             var tempPath = _filePath + ".tmp";
             File.WriteAllText(tempPath, JsonSerializer.Serialize(
-                new PreferenceData(IsLightTheme, Language), JsonOptions));
+                new PreferenceData(IsLightTheme, Language, AccentColor), JsonOptions));
             File.Move(tempPath, _filePath, overwrite: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -465,5 +499,5 @@ public sealed class UiPreferences : ILocalizer
     private void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
         => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 
-    private sealed record PreferenceData(bool IsLightTheme, string Language);
+    private sealed record PreferenceData(bool IsLightTheme, string Language, string? Accent = null);
 }

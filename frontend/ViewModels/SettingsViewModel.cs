@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.IO;
 using System.Text.Encodings.Web;
 using System.Text.Json;
-using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using FocusLab.Application.Abstractions;
@@ -23,11 +23,15 @@ public class AccentOption : BoardBase
     {
         _name = name;
         _localizer = localizer;
+        Hex = hex;
         Color = (Color)ColorConverter.ConvertFromString(hex);
         Brush = new SolidColorBrush(Color);
     }
 
     public string Name => _localizer.Translate(_name);
+
+    /// <summary>Колір у форматі #RRGGBB — саме його зберігає UiPreferences.</summary>
+    public string Hex { get; }
     public Color Color { get; }
     public SolidColorBrush Brush { get; }
     public bool IsSelected { get => _isSelected; set => SetField(ref _isSelected, value); }
@@ -47,13 +51,13 @@ public class SettingsViewModel : PageViewModelBase
     private bool _isSavingProfile;
     private bool _isEditOpen, _isDeleteOpen;
     private bool _notifyTasks = true, _notifyBreaks = true, _dailyReport, _sounds = true;
-    private int _workDefault = 25, _breakDefault = 5, _sessionsDefault = 4;
     private readonly TimerViewModel _timer;
     private readonly IAuthService _auth;
     private readonly IFilePickerService _filePicker;
     private readonly IProcessLauncher _launcher;
     private readonly IDialogService _dialogs;
     private readonly ILogger<SettingsViewModel> _logger;
+    private readonly UiPreferences _preferences;
 
     public const string SupportUrl = "https://focuslab.app/support";
 
@@ -64,23 +68,32 @@ public class SettingsViewModel : PageViewModelBase
         IProcessLauncher launcher,
         ILocalizer localizer,
         IDialogService? dialogs = null,
-        ILogger<SettingsViewModel>? logger = null)
+        ILogger<SettingsViewModel>? logger = null,
+        UiPreferences? preferences = null)
         : base(localizer)
     {
         _dialogs = dialogs ?? new WpfDialogService();
         _logger = logger ?? NullLogger<SettingsViewModel>.Instance;
-        _timer = timer;
+        _preferences = preferences ?? UiPreferences.Instance;
+        _timer = timer ?? throw new ArgumentNullException(nameof(timer));
         _auth = auth;
         _filePicker = filePicker ?? throw new ArgumentNullException(nameof(filePicker));
         _launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
         Accents = new ObservableCollection<AccentOption>
         {
-            new("Синій", "#3B6EF5", Localizer) { IsSelected = true },
+            new("Синій", "#3B6EF5", Localizer),
             new("Фіолетовий", "#A855F7", Localizer),
             new("Зелений", "#34B27B", Localizer),
             new("Помаранчевий", "#F0A63A", Localizer),
             new("Червоний", "#E5534B", Localizer)
         };
+        // Позначаємо збережений акцент (#129); якщо його немає або він не з цього списку — «Синій».
+        var saved = Accents.FirstOrDefault(a => string.Equals(a.Hex, _preferences.AccentColor, StringComparison.OrdinalIgnoreCase));
+        (saved ?? Accents[0]).IsSelected = true;
+
+        // Тривалості беремо з TimerViewModel: він читає їх із settings.json (IFocusSettingsProvider.Current)
+        // і зберігає зміни. Так обидві сторінки показують те саме значення (#129).
+        PropertyChangedEventManager.AddHandler(_timer, OnTimerSettingChanged, string.Empty);
 
         SelectAccentCommand = new RelayCommand(p => { if (p is AccentOption o) SelectAccent(o); });
         OpenEditCommand = new RelayCommand(_ => { EditName = UserName; EditEmail = Email; EditError = ""; IsEditOpen = true; });
@@ -95,21 +108,9 @@ public class SettingsViewModel : PageViewModelBase
                 Localizer.Translate("Видалення акаунта"));
         });
 
-        CycleWorkCommand = new RelayCommand(_ =>
-        {
-            WorkDefault = Next(WorkSteps, WorkDefault);
-            _timer.WorkMinutes = WorkDefault;
-        });
-        CycleBreakCommand = new RelayCommand(_ =>
-        {
-            BreakDefault = Next(BreakSteps, BreakDefault);
-            _timer.ShortBreakMinutes = BreakDefault;
-        });
-        CycleSessionsCommand = new RelayCommand(_ =>
-        {
-            SessionsDefault = Next(SessionSteps, SessionsDefault);
-            _timer.SessionsPerRound = SessionsDefault;
-        });
+        CycleWorkCommand = new RelayCommand(_ => WorkDefault = Next(WorkSteps, WorkDefault));
+        CycleBreakCommand = new RelayCommand(_ => BreakDefault = Next(BreakSteps, BreakDefault));
+        CycleSessionsCommand = new RelayCommand(_ => SessionsDefault = Next(SessionSteps, SessionsDefault));
 
         ExportCommand = new RelayCommand(_ => Export());
         OpenSupportCommand = new RelayCommand(_ =>
@@ -201,17 +202,11 @@ public class SettingsViewModel : PageViewModelBase
         OnPropertyChanged(nameof(IsLightThemeSelected));
     }
 
-    private static void SelectAccentColor(Color c)
-    {
-        var res = Application.Current.Resources;
-        res["FlAccent"] = new SolidColorBrush(c);
-        res["FlAccentSoft"] = new SolidColorBrush(Color.FromArgb(0x33, c.R, c.G, c.B));
-    }
-
     private void SelectAccent(AccentOption o)
     {
         foreach (var a in Accents) a.IsSelected = ReferenceEquals(a, o);
-        SelectAccentColor(o.Color);
+        // Застосовує колір і записує його в ui-preferences.json — після перезапуску акцент той самий.
+        _preferences.SetAccent(o.Hex);
     }
 
     // ----- перемикачі -----
@@ -221,14 +216,54 @@ public class SettingsViewModel : PageViewModelBase
     public bool Sounds { get => _sounds; set => SetField(ref _sounds, value); }
 
     // ----- стандартні таймери -----
-    public int WorkDefault { get => _workDefault; set { if (SetField(ref _workDefault, value)) OnPropertyChanged(nameof(WorkDefaultText)); } }
-    public int BreakDefault { get => _breakDefault; set { if (SetField(ref _breakDefault, value)) OnPropertyChanged(nameof(BreakDefaultText)); } }
-    public int SessionsDefault { get => _sessionsDefault; set { if (SetField(ref _sessionsDefault, value)) OnPropertyChanged(nameof(SessionsDefaultText)); } }
+    // Джерело правди — TimerViewModel (settings.json); сетер передає значення туди, а він зберігає файл.
+    public int WorkDefault
+    {
+        get => (int)Math.Round(_timer.WorkMinutes);
+        set => _timer.WorkMinutes = value;
+    }
+
+    public int BreakDefault
+    {
+        get => (int)Math.Round(_timer.ShortBreakMinutes);
+        set => _timer.ShortBreakMinutes = value;
+    }
+
+    public int SessionsDefault
+    {
+        get => _timer.SessionsPerRound;
+        set => _timer.SessionsPerRound = value;
+    }
     public string WorkDefaultText => Uk.Duration(WorkDefault);
     public string BreakDefaultText => Uk.Duration(BreakDefault);
     public string SessionsDefaultText => $"{SessionsDefault} {Uk.Plural(SessionsDefault, "сесія", "сесії", "сесій")}";
 
-    private static int Next(int[] steps, int current) => steps[(Array.IndexOf(steps, current) + 1) % steps.Length];
+    // Значення не з набору (напр. 30 хв із повзунка на сторінці «Таймер») переходить до найближчого більшого кроку.
+    private static int Next(int[] steps, int current)
+    {
+        var index = Array.IndexOf(steps, current);
+        if (index >= 0) return steps[(index + 1) % steps.Length];
+        return steps.FirstOrDefault(step => step > current, steps[0]);
+    }
+
+    private void OnTimerSettingChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(TimerViewModel.WorkMinutes):
+                OnPropertyChanged(nameof(WorkDefault));
+                OnPropertyChanged(nameof(WorkDefaultText));
+                break;
+            case nameof(TimerViewModel.ShortBreakMinutes):
+                OnPropertyChanged(nameof(BreakDefault));
+                OnPropertyChanged(nameof(BreakDefaultText));
+                break;
+            case nameof(TimerViewModel.SessionsPerRound):
+                OnPropertyChanged(nameof(SessionsDefault));
+                OnPropertyChanged(nameof(SessionsDefaultText));
+                break;
+        }
+    }
 
     public string SelectedLanguage
     {
