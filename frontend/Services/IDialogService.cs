@@ -2,11 +2,17 @@ using System.Windows;
 
 namespace Frontend.Services;
 
+/// <summary>Відповідь на питання з трьома варіантами («Так» / «Ні» / «Скасувати»).</summary>
+public enum DialogChoice { Yes, No, Cancel }
+
 /// <summary>Діалоги підтвердження та помилок. Через інтерфейс сховища не залежать від MessageBox.</summary>
 public interface IDialogService
 {
     /// <summary>Запитує підтвердження («Так» / «Ні») і повертає true, якщо користувач погодився.</summary>
     bool Confirm(string message, string title);
+
+    /// <summary>Питання з трьома варіантами. Тексти вже мають бути мовою інтерфейсу.</summary>
+    DialogChoice AskYesNoCancel(string message, string title);
 
     /// <summary>
     /// Показує помилку: заголовок + зрозуміле повідомлення про <paramref name="ex"/> без технічних деталей
@@ -25,6 +31,14 @@ public sealed class WpfDialogService : IDialogService
 {
     public bool Confirm(string message, string title)
         => MessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+
+    public DialogChoice AskYesNoCancel(string message, string title)
+        => MessageBox.Show(message, title, MessageBoxButton.YesNoCancel, MessageBoxImage.Warning) switch
+        {
+            MessageBoxResult.Yes => DialogChoice.Yes,
+            MessageBoxResult.No => DialogChoice.No,
+            _ => DialogChoice.Cancel
+        };
 
     public void ShowError(string title, Exception ex)
         => MessageBox.Show($"{Translate(title)}:\n{UserErrorMessages.Describe(ex, UiPreferences.Instance)}", "FocusLab",
