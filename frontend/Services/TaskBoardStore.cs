@@ -45,6 +45,7 @@ public sealed class TaskBoardStore
         Localizer = localizer ?? UiPreferences.Instance;
         Attachments = attachments ?? new TaskAttachmentStore();
         _logger = logger ?? NullLogger<TaskBoardStore>.Instance;
+        Attachments.Changed += RefreshResourceCount;
 
         Rows.CollectionChanged += (_, e) =>
         {
@@ -183,9 +184,18 @@ public sealed class TaskBoardStore
 
     // ───── мапінг UI ↔ DTO ─────
 
+    /// <summary>Лічильник «Ресурси: N» на картці дошки відповідає реальній кількості вкладень (#135).</summary>
+    private void RefreshResourceCount(int taskId)
+    {
+        var row = Rows.FirstOrDefault(r => r.Id == taskId);
+        if (row is not null)
+            row.ResourceCount = Attachments.GetFor(taskId).Count;
+    }
+
     private TaskRow FromDto(TaskDto dto) => new(Clock, Localizer)
     {
         Id = dto.Id,
+        ResourceCount = Attachments.GetFor(dto.Id).Count,
         CreatedAt = dto.CreatedAt,
         TagIds = dto.TagIds.ToArray(),
         Subtasks = dto.Subtasks.ToArray(),

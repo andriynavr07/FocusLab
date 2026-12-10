@@ -162,10 +162,11 @@
 
                         <TextBlock
                             Margin="6,0,0,0"
-                            Text="{Binding ResourceCount, StringFormat='Ресурси: {0}'}"
                             FontSize="{StaticResource TinyFontSize}"
                             Foreground="{DynamicResource FlMuted}"
-                            VerticalAlignment="Center"/>
+                            VerticalAlignment="Center">
+                            <Run Text="{loc:Translate Text=&quot;Ресурси&quot;}"/><Run Text=": "/><Run Text="{Binding ResourceCount, Mode=OneWay}"/>
+                        </TextBlock>
                     </WrapPanel>
                 </StackPanel>
             </Border>
@@ -375,9 +376,10 @@
                                 VerticalAlignment="Center">
 
                             <TextBlock
-                                Text="{Binding TotalTaskCount, StringFormat='{}{0} завдань'}"
                                 FontSize="{StaticResource TinyFontSize}"
-                                Foreground="{DynamicResource FlMuted}"/>
+                                Foreground="{DynamicResource FlMuted}">
+                                <Run Text="{Binding TotalTaskCount, Mode=OneWay}"/><Run Text=" "/><Run Text="{loc:Translate Text=&quot;завдань&quot;}"/>
+                            </TextBlock>
                         </Border>
                     </StackPanel>
 
@@ -453,7 +455,13 @@
                                     <Ellipse Width="160"
                                              Height="160"
                                              Stroke="{DynamicResource FlAccent}"
-                                             StrokeThickness="5"/>
+                                             StrokeThickness="8"
+                                             RenderTransformOrigin="0.5,0.5"
+                                             StrokeDashArray="{Binding Timer.Progress, Converter={StaticResource FlProgressToDash}, ConverterParameter='160;8'}">
+                                        <Ellipse.RenderTransform>
+                                            <RotateTransform Angle="-90"/>
+                                        </Ellipse.RenderTransform>
+                                    </Ellipse>
 
                                     <TextBlock Text="{Binding Timer.TimeText}"
                                                Style="{StaticResource LargeTimerTextStyle}"
@@ -719,7 +727,7 @@
                             <Style TargetType="TextBlock">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding SelectedTask.Description}" Value="">
-                                        <Setter Property="Text" Value="Опис не додано"/>
+                                        <Setter Property="Text" Value="{loc:Translate Text=&quot;Опис не додано&quot;}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -770,8 +778,45 @@
                         </Button>
                     </Grid>
 
+                    <Button Style="{StaticResource FlDashedButton}" Padding="14,14" Margin="0,8,0,0"
+                            Command="{Binding ToggleLinkInputCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <ctl:Icon Kind="PlusCircle" Size="16" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{loc:Translate Text=&quot;Прикріпити посилання&quot;}" FontSize="13" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Button>
+                    <StackPanel Margin="0,8,0,0" Visibility="{Binding IsLinkInputOpen, Converter={StaticResource FlBoolToVis}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Style="{StaticResource FlTextBox}" Tag="https://example.com" MaxLength="2048"
+                                     Text="{Binding NewLinkUrl, UpdateSourceTrigger=PropertyChanged}">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding AttachLinkCommand}"/>
+                                </TextBox.InputBindings>
+                            </TextBox>
+                            <Button Grid.Column="2" Style="{StaticResource FlPrimaryButton}" Padding="16,10"
+                                    Content="{loc:Translate Text=&quot;Додати&quot;}" Command="{Binding AttachLinkCommand}"/>
+                        </Grid>
+                        <TextBlock Text="{Binding LinkError}" Foreground="{DynamicResource FlDanger}" FontSize="12"
+                                   TextWrapping="Wrap" Margin="2,6,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding LinkError}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+
                     <Border Height="1" Background="{DynamicResource FlLine}" Margin="-24,22,-24,0"/>
-                    <TextBlock Text="{Binding SelectedTask.EstimateText, StringFormat='Оцінка часу: {0}'}" Margin="0,14,0,0" Foreground="{DynamicResource FlMuted}"/>
+                    <TextBlock Margin="0,14,0,0" Foreground="{DynamicResource FlMuted}"><Run Text="{loc:Translate Text=&quot;Оцінка часу&quot;}"/><Run Text=": "/><Run Text="{Binding SelectedTask.EstimateText, Mode=OneWay}"/></TextBlock>
                     <TextBlock Text="{loc:Translate Text=&quot;Статус&quot;}" Foreground="{DynamicResource FlMuted}" Margin="0,16,0,6"/>
                     <ComboBox Style="{StaticResource FlComboBox}" ItemsSource="{Binding TaskStatuses}"
                               SelectedItem="{Binding SelectedTask.Status, Mode=TwoWay}"/>
@@ -791,7 +836,7 @@
                                 Padding="16,10" Command="{Binding EditTaskCommand}"/>
                         <Button Grid.Column="4" Style="{StaticResource FlButton}" Content="{loc:Translate Text=&quot;Перемкнути виконання&quot;}"
                                 Padding="16,10" Command="{Binding ToggleTaskCompleteCommand}"/>
-                        <Button Grid.Column="6" Style="{StaticResource FlPrimaryButton}" Content="{loc:Translate Text=&quot;Фокус 25 хв&quot;}"
+                        <Button Grid.Column="6" Style="{StaticResource FlPrimaryButton}" Content="{Binding StartTaskFocusText}"
                                 Padding="16,10" Command="{Binding StartTaskFocusCommand}"/>
                     </Grid>
                 </StackPanel>
