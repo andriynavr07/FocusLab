@@ -21,7 +21,8 @@ public sealed class TaskBoardStore
     [
         nameof(TaskRow.Title), nameof(TaskRow.PriorityKey),
         nameof(TaskRow.Description), nameof(TaskRow.DueDate), nameof(TaskRow.Status),
-        nameof(TaskRow.EstimatedMinutes), nameof(TaskRow.TagIds), nameof(TaskRow.Subtasks)
+        nameof(TaskRow.EstimatedMinutes), nameof(TaskRow.TagIds), nameof(TaskRow.Subtasks),
+        nameof(TaskRow.Project)
     ];
 
     private readonly ITaskService _service;
@@ -190,6 +191,7 @@ public sealed class TaskBoardStore
         Subtasks = dto.Subtasks.ToArray(),
         Title = dto.Title,
         Description = dto.Description ?? string.Empty,
+        Project = dto.Project,
         PriorityKey = dto.Priority switch
         {
             Priority.Critical => "Critical",
@@ -210,6 +212,8 @@ public sealed class TaskBoardStore
         Id = row.Id,
         Title = row.Title,
         Description = string.IsNullOrWhiteSpace(row.Description) ? null : row.Description,
+        // Без цього поля UpdateAsync перезаписував би проєкт у БД на null (#128).
+        Project = row.Project,
         Priority = row.PriorityKey switch
         {
             "Critical" => Priority.Critical,
