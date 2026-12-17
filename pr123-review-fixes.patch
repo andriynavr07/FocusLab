@@ -1,0 +1,115 @@
+diff --git a/Backend/src/Application/Focus/FocusTimerService.cs b/Backend/src/Application/Focus/FocusTimerService.cs
+index d836a06..e0f4a22 100644
+--- a/Backend/src/Application/Focus/FocusTimerService.cs
++++ b/Backend/src/Application/Focus/FocusTimerService.cs
+@@ -237,7 +237,7 @@ public sealed class FocusTimerService : IFocusTimerService, IDisposable
+         try
+         {
+             _logger.LogInformation("Інтервал завершено: {Finished} → {Next}, задача {TaskId}",
+-    args.Finished, args.Next, args.TaskId);
++                args.Finished, args.Next, args.TaskId);
+             RaiseStateChanged();
+ 
+             try
+@@ -289,8 +289,8 @@ public sealed class FocusTimerService : IFocusTimerService, IDisposable
+         {
+             await WriteAsync(s);
+             _logger.LogInformation(
+-    "Фокус-сесію збережено: задача {TaskId}, {Minutes} хв, завершена: {Completed}",
+-    s.TaskId, s.DurationMinutes, s.IsCompleted);
++                "Фокус-сесію збережено: задача {TaskId}, {Minutes} хв, завершена: {Completed}",
++                s.TaskId, s.DurationMinutes, s.IsCompleted);
+         }
+         catch (KeyNotFoundException ex)
+         {
+diff --git a/Backend/tests/FocusLab.Application.Tests/AuthServiceLockoutTests.cs b/Backend/tests/FocusLab.Application.Tests/AuthServiceLockoutTests.cs
+deleted file mode 100644
+index 3060685..0000000
+--- a/Backend/tests/FocusLab.Application.Tests/AuthServiceLockoutTests.cs
++++ /dev/null
+@@ -1,11 +0,0 @@
+-﻿using System;
+-using System.Collections.Generic;
+-using System.Linq;
+-using System.Text;
+-using System.Threading.Tasks;
+-
+-namespace FocusLab.Application.Tests;
+-
+-internal class AuthServiceLockoutTests
+-{
+-}
+diff --git a/frontend/Services/TaskBoardStore.cs b/frontend/Services/TaskBoardStore.cs
+index 41a22a8..d93ce39 100644
+--- a/frontend/Services/TaskBoardStore.cs
++++ b/frontend/Services/TaskBoardStore.cs
+@@ -35,7 +35,6 @@ public sealed class TaskBoardStore
+         IDialogService? dialogs = null,
+         IAppClock? clock = null,
+         TaskAttachmentStore? attachments = null,
+-
+         ILocalizer? localizer = null,
+         ILogger<TaskBoardStore>? logger = null)
+     {
+diff --git a/frontend/ViewModels/DashboardViewModel.cs b/frontend/ViewModels/DashboardViewModel.cs
+index 9c2e00f..aa34ac3 100644
+--- a/frontend/ViewModels/DashboardViewModel.cs
++++ b/frontend/ViewModels/DashboardViewModel.cs
+@@ -429,9 +429,10 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
+             }
+             while (_activityDirty && !_disposed);
+         }
+-        catch
++        catch (Exception ex)
+         {
+             // Статистика — допоміжна: залишаємо попередні значення, застосунок працює далі.
++            _logger.LogWarning(ex, "Не вдалося оновити статистику дашборду, лишаємо попередні значення");
+         }
+         finally
+         {
+diff --git a/frontend/ViewModels/MainViewModel.cs b/frontend/ViewModels/MainViewModel.cs
+index a87b7dc..6ec1cf7 100644
+--- a/frontend/ViewModels/MainViewModel.cs
++++ b/frontend/ViewModels/MainViewModel.cs
+@@ -104,8 +104,8 @@ public class MainViewModel : ViewModelBase
+         await LoadProfileAsync();
+ 
+         var attachments = new TaskAttachmentStore(
+-        Path.Combine(AppPaths.Root, "attachments.json"),
+-        _loggerFactory.CreateLogger<TaskAttachmentStore>());
++            Path.Combine(AppPaths.Root, "attachments.json"),
++            _loggerFactory.CreateLogger<TaskAttachmentStore>());
+         var store = new TaskBoardStore(_tasks, _dialogs, _clock, attachments, _localizer,
+             _loggerFactory.CreateLogger<TaskBoardStore>());
+         var timer = new TimerViewModel(_focusTimer, _focusSettings, store);
+diff --git a/frontend/ViewModels/WorkspaceViewModel.cs b/frontend/ViewModels/WorkspaceViewModel.cs
+index e0643b5..6509975 100644
+--- a/frontend/ViewModels/WorkspaceViewModel.cs
++++ b/frontend/ViewModels/WorkspaceViewModel.cs
+@@ -2,7 +2,7 @@ using System.Windows.Input;
+ using FocusLab.Application.Abstractions;
+ using Frontend.Services;
+ using Microsoft.Extensions.Logging;
+-using Microsoft.Extensions.Logging.Abstractions;
++
+ namespace Frontend.ViewModels;
+ 
+ public class WorkspaceViewModel : ViewModelBase
+@@ -53,14 +53,15 @@ public class WorkspaceViewModel : ViewModelBase
+         _timer = timer ?? throw new ArgumentNullException(nameof(timer));
+         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+         _dashboard = new DashboardViewModel(
+-        _taskStore, _timer, activity ?? throw new ArgumentNullException(nameof(activity)), _catalog,
+-        filePicker, launcher, loggerFactory?.CreateLogger<DashboardViewModel>());
++            _taskStore, _timer, activity ?? throw new ArgumentNullException(nameof(activity)), _catalog,
++            filePicker, launcher, loggerFactory?.CreateLogger<DashboardViewModel>());
+         _tasks = new TasksViewModel(_taskStore, _catalog);
+         _calendar = new CalendarViewModel(_taskStore);
+         _settings = new SettingsViewModel(_timer, auth ?? throw new ArgumentNullException(nameof(auth)), filePicker, launcher, _taskStore.Localizer);
+         _currentPage = _dashboard;
+         _taskStore.Changed += OnTasksChanged;
+         _dashboard.EditTaskRequested += OpenEditTask;
++
+         var pages = new PageViewModelBase[] { _dashboard, _tasks, _calendar, _timer, _settings };
+         foreach (var page in pages)
+         {
