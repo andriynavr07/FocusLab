@@ -174,4 +174,18 @@ public class TasksViewModelTests
         _store.Rows.Should().ContainSingle(r => r.Title == "Brand new");
         _viewModel.VisibleRows.Should().ContainSingle(r => r.Title == "Brand new");
     }
+
+    // ───── редагування з таблиці (#161) ─────
+
+    [Fact]
+    public void RowEditCommand_WithRowParameter_OpensFormWithTask()
+    {
+        var row = AddRow("Звіт", id: 5);
+
+        row.EditCommand.Execute(row);
+
+        _viewModel.IsAddOpen.Should().BeTrue();
+        _viewModel.IsEditing.Should().BeTrue();
+        _viewModel.NewTitle.Should().Be("Звіт");
+    }
 }

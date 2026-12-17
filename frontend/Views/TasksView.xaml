@@ -11,9 +11,12 @@
         <DataTemplate x:Key="RowTemplate" DataType="{x:Type vm:TaskRow}">
             <Border BorderBrush="{DynamicResource FlLine}" BorderThickness="0,0,0,1" Padding="16,0" Height="56"
                     Background="Transparent">
+                <Border.InputBindings>
+                    <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding EditCommand}" CommandParameter="{Binding}"/>
+                </Border.InputBindings>
                 <Border.ContextMenu>
                     <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                        <MenuItem Header="{loc:Translate Text=&quot;Редагувати&quot;}" Command="{Binding EditCommand}"/>
+                        <MenuItem Header="{loc:Translate Text=&quot;Редагувати&quot;}" Command="{Binding EditCommand}" CommandParameter="{Binding}"/>
                         <MenuItem Header="{loc:Translate Text=&quot;Видалити&quot;}" Command="{Binding DeleteCommand}"/>
                     </ContextMenu>
                 </Border.ContextMenu>
@@ -24,7 +27,7 @@
                         <ColumnDefinition Width="140"/>
                         <ColumnDefinition Width="130"/>
                         <ColumnDefinition Width="140"/>
-                        <ColumnDefinition Width="40"/>
+                        <ColumnDefinition Width="80"/>
                     </Grid.ColumnDefinitions>
 
                     <CheckBox Style="{StaticResource FlCheckBox}" IsChecked="{Binding IsDone, Mode=TwoWay}"
@@ -67,12 +70,23 @@
                     </StackPanel>
                     <TextBlock x:Name="St" Grid.Column="4" Text="{Binding StatusDisplay}" FontWeight="SemiBold"
                                Foreground="{DynamicResource FlStatusText}" VerticalAlignment="Center"/>
-                    <Button Grid.Column="5" Style="{StaticResource FlIconButton}"
-                            Command="{Binding DeleteCommand}" ToolTip="{loc:Translate Text=&quot;Видалити завдання&quot;}"
-                            Foreground="{DynamicResource FlDanger}" Padding="8,6" Margin="4,0,0,0"
-                            VerticalAlignment="Center">
-                        <ctl:Icon Kind="Trash" Size="14"/>
-                    </Button>
+                    <!-- Редагувати (#161): раніше лише через правий клік, тепер кнопкою або подвійним кліком по рядку -->
+                    <StackPanel Grid.Column="5" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Style="{StaticResource FlIconButton}"
+                                Command="{Binding EditCommand}" CommandParameter="{Binding}"
+                                ToolTip="{loc:Translate Text=&quot;Редагувати завдання&quot;}"
+                                AutomationProperties.Name="{loc:Translate Text=&quot;Редагувати завдання&quot;}"
+                                Padding="8,6" VerticalAlignment="Center">
+                            <ctl:Icon Kind="Edit" Size="14"/>
+                        </Button>
+                        <Button Style="{StaticResource FlIconButton}"
+                                Command="{Binding DeleteCommand}" ToolTip="{loc:Translate Text=&quot;Видалити завдання&quot;}"
+                                AutomationProperties.Name="{loc:Translate Text=&quot;Видалити завдання&quot;}"
+                                Foreground="{DynamicResource FlDanger}" Padding="8,6" Margin="4,0,0,0"
+                                VerticalAlignment="Center">
+                            <ctl:Icon Kind="Trash" Size="14"/>
+                        </Button>
+                    </StackPanel>
                 </Grid>
             </Border>
             <DataTemplate.Triggers>
@@ -186,7 +200,7 @@
                                     <ColumnDefinition Width="140"/>
                                     <ColumnDefinition Width="130"/>
                                     <ColumnDefinition Width="140"/>
-                                    <ColumnDefinition Width="40"/>
+                                    <ColumnDefinition Width="80"/>
                                 </Grid.ColumnDefinitions>
                                 <CheckBox Style="{StaticResource FlCheckBox}" VerticalAlignment="Center"
                                           Command="{Binding ToggleAllCommand}"
