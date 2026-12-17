@@ -344,7 +344,9 @@
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="340"/>
+                <!-- На макеті 1440 це ті самі 340 px; у вузькому вікні панель звужується до 260,
+                     щоб канбану лишалося більше місця (#161) -->
+                <ColumnDefinition Width="0.4*" MinWidth="260" MaxWidth="340"/>
             </Grid.ColumnDefinitions>
 
             <!-- Канбан -->
@@ -410,11 +412,10 @@
                 <ScrollViewer x:Name="BoardScroll"
                               Grid.Row="2"
                               VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Auto">
+                              HorizontalScrollBarVisibility="Disabled">
 
-                    <!-- MinWidth — ширина дошки на макеті 1440: у вузькому вікні колонки не стискаються,
-                         а дошка прокручується вбік (#161) -->
-                    <ItemsControl ItemsSource="{Binding Columns}" MinWidth="800"
+                    <!-- Усі п'ять колонок завжди у вікні: без прокрутки вбік, картки звужуються й переносять текст (#161) -->
+                    <ItemsControl ItemsSource="{Binding Columns}"
                                   ItemTemplate="{StaticResource BoardColumnTemplate}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
