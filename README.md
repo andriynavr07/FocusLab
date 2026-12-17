@@ -156,18 +156,18 @@ dotnet run --project frontend
 
 | Документ | Про що |
 | :--- | :--- |
-| [documents/run-guide.md](documents/run-guide.md) | вимоги, збирання, запуск, де лежать дані й логи |
-| [documents/user-guide.md](documents/user-guide.md) | посібник користувача: екрани й основні сценарії |
-| [documents/code-quality.md](documents/code-quality.md) | `.editorconfig`, аналізатори, рішення щодо `TreatWarningsAsErrors` |
-| [documents/code-coverage.md](documents/code-coverage.md) | як отримати звіт про покриття тестами локально |
-| [documents/error-handling.md](documents/error-handling.md) | глобальні обробники винятків і ручна перевірка |
-| [documents/handled-errors.md](documents/handled-errors.md) | перелік оброблених помилкових ситуацій |
-| [documents/input-validation.md](documents/input-validation.md) | межі та перевірки вводу |
-| [documents/security-review.md](documents/security-review.md) | огляд безпеки та відомі ризики |
-| [documents/edge-cases.md](documents/edge-cases.md) | крайні випадки та знайдені дефекти |
-| [documents/final-testing.md](documents/final-testing.md) | звіт про фінальне тестування |
-| [documents/release.md](documents/release.md) | як випустити реліз |
-| [documents/release-notes/](documents/release-notes/) | нотатки до релізів |
+| [documents/Final/run-guide.md](documents/run-guide.md) | вимоги, збирання, запуск, де лежать дані й логи |
+| [documents/Final/user-guide.md](documents/user-guide.md) | посібник користувача: екрани й основні сценарії |
+| [documents/Final/code-quality.md](documents/code-quality.md) | `.editorconfig`, аналізатори, рішення щодо `TreatWarningsAsErrors` |
+| [documents/Final/code-coverage.md](documents/code-coverage.md) | як отримати звіт про покриття тестами локально |
+| [documents/Final/error-handling.md](documents/error-handling.md) | глобальні обробники винятків і ручна перевірка |
+| [documents/Final/handled-errors.md](documents/handled-errors.md) | перелік оброблених помилкових ситуацій |
+| [documents/Final/input-validation.md](documents/input-validation.md) | межі та перевірки вводу |
+| [documents/Final/security-review.md](documents/security-review.md) | огляд безпеки та відомі ризики |
+| [documents/Final/edge-cases.md](documents/edge-cases.md) | крайні випадки та знайдені дефекти |
+| [documents/Final/final-testing.md](documents/final-testing.md) | звіт про фінальне тестування |
+| [documents/Final/release.md](documents/release.md) | як випустити реліз |
+| [documents/Final/release-notes/](documents/release-notes/) | нотатки до релізів |
 
 ## Якість коду та тести
 
