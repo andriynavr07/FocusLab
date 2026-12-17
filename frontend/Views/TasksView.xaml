@@ -171,9 +171,8 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                                  Foreground="{DynamicResource FlText}" Margin="0,0,12,0"
-                                                  VerticalAlignment="Center"/>
+                                        <ToggleButton Style="{StaticResource FlFilterChip}" Content="{Binding Name}"
+                                                      IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center"/>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

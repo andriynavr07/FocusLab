@@ -302,6 +302,38 @@
         </Style.Triggers>
     </Style>
 
+    <!-- Чіп фільтра за тегом (#161): замість системного білого CheckBox; кольорова крапка + назва -->
+    <Style x:Key="FlFilterChip" TargetType="ToggleButton">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Foreground" Value="{DynamicResource FlText}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Margin" Value="0,0,6,0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Bd" Background="{DynamicResource FlSurface2}" BorderBrush="{DynamicResource FlLine}"
+                            BorderThickness="1" CornerRadius="8" Padding="10,5">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" Fill="{Binding Color}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource FlMuted}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FlAccentSoft}"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource FlAccent}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Вибір пріоритету (чіпи з макета «Нове завдання»: вибраний — з червоною обвідкою) -->
     <Style x:Key="FlPriorityItem" TargetType="ListBoxItem">
         <Setter Property="Cursor" Value="Hand"/>
