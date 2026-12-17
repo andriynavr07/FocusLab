@@ -44,6 +44,7 @@ public class TaskRow : BoardBase
     private DateTime? _completedAt;
     private DateTime _createdAt;
     private int[] _tagIds = [];
+    private IReadOnlyList<TagChip> _tagChips = [];
     private TaskSubtaskDto[] _subtasks = [];
 
     public TaskRow(IAppClock? clock = null, ILocalizer? localizer = null)
@@ -64,6 +65,8 @@ public class TaskRow : BoardBase
     public int Id { get => _id; set => SetField(ref _id, value); }
     public DateTime CreatedAt { get => _createdAt; set => SetField(ref _createdAt, value); }
     public int[] TagIds { get => _tagIds; set => SetField(ref _tagIds, value); }
+    /// <summary>Назви й кольори тегів для показу на картці та в таблиці (#161). Не зберігається: будується з TagIds.</summary>
+    public IReadOnlyList<TagChip> TagChips { get => _tagChips; set => SetField(ref _tagChips, value); }
     public TaskSubtaskDto[] Subtasks { get => _subtasks; set => SetField(ref _subtasks, value); }
     public string Title { get => _title; set => SetField(ref _title, value); }
     public string PriorityKey
@@ -459,6 +462,7 @@ public class TasksViewModel : PageViewModelBase
             _ => query.OrderBy(r => r.IsDone).ThenBy(r => r.DueDate)
         };
         var items = query.ToList();
+        UpdateTagChips();
         VisibleRows.Clear();
         foreach (var item in items)
             VisibleRows.Add(item);
@@ -605,6 +609,21 @@ public class TasksViewModel : PageViewModelBase
         if (TaskTagOptions.Count(option => option.IsSelected) > InputLimits.MaxTagsPerTask)
             return $"До задачі можна додати не більше {InputLimits.MaxTagsPerTask} тегів.";
         return null;
+    }
+
+    /// <summary>Перебудовує теги-чипи всіх рядків із каталогу тегів (після завантаження, змін задач або тегів).</summary>
+    private void UpdateTagChips()
+    {
+        var byId = TagRecords.ToDictionary(tag => tag.Id);
+        foreach (var row in Rows)
+        {
+            var chips = row.TagIds
+                .Where(byId.ContainsKey)
+                .Select(id => new TagChip(byId[id].Name, byId[id].Color))
+                .ToArray();
+            if (!chips.SequenceEqual(row.TagChips))
+                row.TagChips = chips;
+        }
     }
 
     private void PrepareEditCommands()
@@ -758,6 +777,9 @@ public class TasksViewModel : PageViewModelBase
         => options.FirstOrDefault(option => Localizer.Translate(option) == value) ?? value;
 
 }
+
+/// <summary>Тег для показу на задачі: назва і колір (#161).</summary>
+public sealed record TagChip(string Name, string Color);
 
 public sealed class TagOption(int id, string name, string color) : BoardBase
 {

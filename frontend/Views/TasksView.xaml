@@ -29,8 +29,33 @@
 
                     <CheckBox Style="{StaticResource FlCheckBox}" IsChecked="{Binding IsDone, Mode=TwoWay}"
                               VerticalAlignment="Center"/>
-                    <TextBlock x:Name="Title" Grid.Column="1" Text="{Binding Title}" FontWeight="Medium"
-                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                    <!-- Назва + теги задачі (#161): назва обрізається, теги стоять праворуч у тій самій колонці -->
+                    <Grid Grid.Column="1" Margin="0,0,16,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="Title" Text="{Binding Title}" FontWeight="Medium"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <ItemsControl Grid.Column="1" ItemsSource="{Binding TagChips}" MaxWidth="260" ClipToBounds="True"
+                                      VerticalAlignment="Center" IsHitTestVisible="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="6" Padding="7,2" Margin="6,0,0,0" Background="{DynamicResource FlSurface2}"
+                                            BorderBrush="{DynamicResource FlLine}" BorderThickness="1">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="7" Height="7" Fill="{Binding Color}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding Name}" FontSize="11" Foreground="{DynamicResource FlText}"
+                                                       TextTrimming="CharacterEllipsis" MaxWidth="100"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
                     <Border x:Name="Badge" Grid.Column="2" HorizontalAlignment="Left" VerticalAlignment="Center"
                             CornerRadius="6" Padding="9,3" Background="{DynamicResource FlSurface2}">
                         <TextBlock x:Name="BadgeText" Text="{Binding PriorityLabel}" FontSize="11.5" FontWeight="Bold"

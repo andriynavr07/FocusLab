@@ -143,6 +143,25 @@
                         </TextBlock.Style>
                     </TextBlock>
 
+                    <!-- Теги задачі (#161) -->
+                    <ItemsControl ItemsSource="{Binding Row.TagChips}" IsHitTestVisible="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="6" Padding="7,2" Margin="0,6,4,0" Background="{DynamicResource FlSurface2}"
+                                        BorderBrush="{DynamicResource FlLine}" BorderThickness="1">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="7" Height="7" Fill="{Binding Color}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Name}" FontSize="11" Foreground="{DynamicResource FlText}"
+                                                   TextTrimming="CharacterEllipsis" MaxWidth="120"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
                     <WrapPanel Margin="0,6,0,0">
                         <TextBlock Text="{Binding EstimateText}"
                                    FontSize="{StaticResource TinyFontSize}"
