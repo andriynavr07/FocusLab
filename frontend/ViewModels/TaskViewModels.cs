@@ -180,6 +180,8 @@ public class TasksViewModel : PageViewModelBase
     private string _catalogError = string.Empty;
     private TagDto? _selectedTagRecord;
     private string _newSubtaskTitle = string.Empty;
+    private string _quickTagName = string.Empty;
+    private string _quickTagError = string.Empty;
     private PriorityOption _newPriority;
     private EstimateOption _newEstimate;
 
@@ -218,6 +220,8 @@ public class TasksViewModel : PageViewModelBase
         NewTagCommand = new RelayCommand(_ => BeginNewTag());
         SaveTagCommand = new RelayCommand(async _ => await SaveTagAsync());
         DeleteTagCommand = new RelayCommand(async _ => await DeleteTagAsync());
+        CreateQuickTagCommand = new RelayCommand(async _ => await CreateQuickTagAsync());
+        TaskTagOptions.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasTaskTags));
         ResetFiltersCommand = new RelayCommand(_ => ResetFilters());
         AddSubtaskCommand = new RelayCommand(_ => AddSubtask());
         ChecklistItems.CollectionChanged += (_, _) => OnPropertyChanged(nameof(CanAddSubtask));
@@ -248,6 +252,8 @@ public class TasksViewModel : PageViewModelBase
 
     public ObservableCollection<TagDto> TagRecords { get; } = [];
     public ObservableCollection<TagOption> TaskTagOptions { get; } = [];
+    /// <summary>Чи є з чого вибирати у формі задачі; без тегів форма показує порожній стан (#161).</summary>
+    public bool HasTaskTags => TaskTagOptions.Count > 0;
     public ObservableCollection<TagOption> FilterTagOptions { get; } = [];
     public ObservableCollection<EditableSubtask> ChecklistItems { get; } = [];
     public string[] ColorOptions { get; } =
@@ -392,6 +398,17 @@ public class TasksViewModel : PageViewModelBase
     public ICommand CloseTagManagerCommand { get; }
     public ICommand NewTagCommand { get; }
     public ICommand SaveTagCommand { get; }
+    /// <summary>Швидке створення тегу прямо у формі задачі: менеджер тегів є лише на сторінці «Завдання».</summary>
+    public ICommand CreateQuickTagCommand { get; }
+
+    public string QuickTagName
+    {
+        get => _quickTagName;
+        set { if (SetField(ref _quickTagName, value)) OnPropertyChanged(nameof(CanCreateQuickTag)); }
+    }
+
+    public bool CanCreateQuickTag => !string.IsNullOrWhiteSpace(QuickTagName);
+    public string QuickTagError { get => _quickTagError; private set => SetField(ref _quickTagError, value); }
     public ICommand DeleteTagCommand { get; }
     public ICommand ResetFiltersCommand { get; }
     public ICommand AddSubtaskCommand { get; }
@@ -481,6 +498,8 @@ public class TasksViewModel : PageViewModelBase
         OnPropertyChanged(nameof(FormTitle));
         OnPropertyChanged(nameof(SubmitButtonText));
         FormError = string.Empty;
+        QuickTagName = string.Empty;
+        QuickTagError = string.Empty;
         SetTaskTagSelection([]);
         ChecklistItems.Clear();
         NewSubtaskTitle = string.Empty;
@@ -507,6 +526,8 @@ public class TasksViewModel : PageViewModelBase
         OnPropertyChanged(nameof(FormTitle));
         OnPropertyChanged(nameof(SubmitButtonText));
         FormError = string.Empty;
+        QuickTagName = string.Empty;
+        QuickTagError = string.Empty;
         NewTitle = row.Title;
         NewDescription = row.Description;
         NewDueDate = row.DueDate.Date;
@@ -630,6 +651,28 @@ public class TasksViewModel : PageViewModelBase
         var selected = selectedIds.ToHashSet();
         foreach (var option in TaskTagOptions)
             option.IsSelected = selected.Contains(option.Id);
+    }
+
+    private async Task CreateQuickTagAsync()
+    {
+        if (!CanCreateQuickTag) return;
+
+        // LoadCatalogAsync перебудовує список, тож вибір у формі запам'ятовуємо й повертаємо разом з новим тегом.
+        var selected = TaskTagOptions.Where(option => option.IsSelected).Select(option => option.Id).ToList();
+        var color = ColorOptions[TagRecords.Count % ColorOptions.Length];
+        try
+        {
+            var saved = await _catalog.SaveTagAsync(new TagDto(0, QuickTagName.Trim(), color));
+            await LoadCatalogAsync();
+            selected.Add(saved.Id);
+            SetTaskTagSelection(selected);
+            QuickTagName = string.Empty;
+            QuickTagError = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            QuickTagError = UserErrorMessages.Describe(ex, Localizer);
+        }
     }
 
     private async Task OpenTagManagerAsync()

@@ -177,6 +177,8 @@ public sealed class UiPreferences : ILocalizer
             ["Колір"] = "Color",
             ["Закрити"] = "Close",
             ["Новий тег"] = "New tag",
+            ["Тегів ще немає. Створіть перший нижче."] = "No tags yet. Create the first one below.",
+            ["+ Створити тег"] = "+ Create tag",
             ["Нове завдання"] = "New task",
             ["Редагувати завдання"] = "Edit task",
             ["Зберегти зміни"] = "Save changes",

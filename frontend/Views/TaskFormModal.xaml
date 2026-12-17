@@ -52,6 +52,19 @@
 
                     <TextBlock Text="{loc:Translate Text=&quot;Теги&quot;}" FontWeight="SemiBold" FontSize="13"
                                Foreground="{DynamicResource FlMuted}" Margin="0,18,0,8"/>
+                    <!-- Тегів ще немає (#161): пояснення замість порожнього місця -->
+                    <TextBlock Text="{loc:Translate Text=&quot;Тегів ще немає. Створіть перший нижче.&quot;}"
+                               Foreground="{DynamicResource FlMuted}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasTaskTags}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <ItemsControl ItemsSource="{Binding TaskTagOptions}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -69,6 +82,34 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <!-- Швидке створення тегу: працює з будь-якої сторінки, новий тег одразу вибрано (#161) -->
+                    <Grid Margin="0,4,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox Style="{StaticResource FlTextBox}" Tag="{loc:Translate Text=&quot;Новий тег&quot;}" MaxLength="100"
+                                 Text="{Binding QuickTagName, UpdateSourceTrigger=PropertyChanged}">
+                            <TextBox.InputBindings>
+                                <KeyBinding Key="Enter" Command="{Binding CreateQuickTagCommand}"/>
+                            </TextBox.InputBindings>
+                        </TextBox>
+                        <Button Grid.Column="1" Style="{StaticResource FlButton}" Margin="8,0,0,0"
+                                Content="{loc:Translate Text=&quot;+ Створити тег&quot;}"
+                                Command="{Binding CreateQuickTagCommand}" IsEnabled="{Binding CanCreateQuickTag}"/>
+                    </Grid>
+                    <TextBlock Text="{Binding QuickTagError}" Foreground="{DynamicResource FlDanger}" FontSize="12"
+                               TextWrapping="Wrap" Margin="0,4,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding QuickTagError}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
 
                     <TextBlock Text="{loc:Translate Text=&quot;Чек-лист&quot;}" FontWeight="SemiBold" FontSize="13"
                                Foreground="{DynamicResource FlMuted}" Margin="0,18,0,8"/>
