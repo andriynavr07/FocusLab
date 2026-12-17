@@ -43,5 +43,52 @@ public static class FieldIcons
     {
         var box = (PasswordBox)sender;
         SetIsEmpty(box, box.Password.Length == 0);
+        if (GetIsRevealed(box) && FindRevealBox(box) is { } reveal && reveal.Text != box.Password)
+            reveal.Text = box.Password;
+    }
+
+    /// <summary>
+    /// «Показати пароль» (#161): кнопка-око в шаблоні PasswordBox вмикає це поле. Тоді замість PasswordBox
+    /// видно звичайний TextBox «RevealBox» із шаблону, і значення синхронізується в обидва боки.
+    /// Пароль, як і раніше, потрапляє у ViewModel через PasswordChanged самого PasswordBox.
+    /// </summary>
+    public static readonly DependencyProperty IsRevealedProperty =
+        DependencyProperty.RegisterAttached("IsRevealed", typeof(bool), typeof(FieldIcons),
+            new PropertyMetadata(false, OnIsRevealedChanged));
+    public static bool GetIsRevealed(DependencyObject o) => (bool)o.GetValue(IsRevealedProperty);
+    public static void SetIsRevealed(DependencyObject o, bool v) => o.SetValue(IsRevealedProperty, v);
+
+    private const string RevealBoxName = "RevealBox";
+
+    private static TextBox? FindRevealBox(PasswordBox box) =>
+        box.Template?.FindName(RevealBoxName, box) as TextBox;
+
+    private static void OnIsRevealedChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not PasswordBox box) return;
+        box.ApplyTemplate();
+        if (FindRevealBox(box) is not { } reveal) return;
+
+        reveal.TextChanged -= OnRevealTextChanged;
+        if ((bool)e.NewValue)
+        {
+            reveal.Text = box.Password;
+            reveal.TextChanged += OnRevealTextChanged;
+            reveal.Focus();
+            reveal.CaretIndex = reveal.Text.Length;
+        }
+        else
+        {
+            // Не тримаємо відкритий пароль у TextBox, коли його сховали.
+            reveal.Clear();
+            box.Focus();
+        }
+    }
+
+    private static void OnRevealTextChanged(object sender, TextChangedEventArgs e)
+    {
+        var reveal = (TextBox)sender;
+        if (reveal.TemplatedParent is PasswordBox box && box.Password != reveal.Text)
+            box.Password = reveal.Text;
     }
 }

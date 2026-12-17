@@ -98,11 +98,52 @@
                             </Grid>
                             <ctl:Icon Kind="{TemplateBinding ctl:FieldIcons.Leading}" Size="18" Foreground="{DynamicResource FlMuted}"
                                       HorizontalAlignment="Left" VerticalAlignment="Center" Margin="16,0,0,0"/>
-                            <ctl:Icon Kind="{TemplateBinding ctl:FieldIcons.Trailing}" Size="18" Foreground="{DynamicResource FlMuted}"
-                                      HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                            <!-- Відкритий пароль (#161): видно, коли натиснуто око; синхронізацію робить FieldIcons.IsRevealed -->
+                            <TextBox x:Name="RevealBox"
+                                     Visibility="Collapsed"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     Padding="{TemplateBinding Padding}"
+                                     VerticalAlignment="Center"
+                                     FontFamily="{TemplateBinding FontFamily}"
+                                     FontSize="{TemplateBinding FontSize}"
+                                     Foreground="{TemplateBinding Foreground}"
+                                     CaretBrush="{TemplateBinding CaretBrush}"
+                                     SelectionBrush="{TemplateBinding SelectionBrush}"
+                                     IsUndoEnabled="False"
+                                     AutomationProperties.Name="{TemplateBinding AutomationProperties.Name}"/>
+                            <ToggleButton x:Name="RevealToggle"
+                                          HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"
+                                          Width="32" Height="32" Cursor="Hand" Focusable="False"
+                                          AutomationProperties.Name="Показати пароль"
+                                          IsChecked="{Binding (ctl:FieldIcons.IsRevealed), RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent">
+                                            <ctl:Icon x:Name="EyeIcon" Kind="EyeOff" Size="18" Foreground="{DynamicResource FlMuted}"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="EyeIcon" Property="Kind" Value="Eye"/>
+                                            </Trigger>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="EyeIcon" Property="Foreground" Value="{DynamicResource FlText}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="ctl:FieldIcons.Trailing" Value="{x:Null}">
+                            <Setter TargetName="RevealToggle" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="ctl:FieldIcons.IsRevealed" Value="True">
+                            <Setter TargetName="RevealBox" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="PART_ContentHost" Property="Visibility" Value="Hidden"/>
+                        </Trigger>
                         <Trigger Property="ctl:FieldIcons.IsEmpty" Value="True">
                             <Setter TargetName="Placeholder" Property="Visibility" Value="Visible"/>
                         </Trigger>
