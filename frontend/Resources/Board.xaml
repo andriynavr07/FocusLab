@@ -224,10 +224,13 @@
                                 </ControlTemplate>
                             </ToggleButton.Template>
                         </ToggleButton>
+                        <!-- ContentTemplateSelector: без нього DisplayMemberPath не діє на вибране значення,
+                             і замість назви видно ToString() запису (#161) -->
                         <ContentPresenter IsHitTestVisible="False" Margin="14,0,38,0" VerticalAlignment="Center"
                                           Content="{TemplateBinding SelectionBoxItem}"
                                           ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
                                           ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                          ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
                                           TextElement.Foreground="{TemplateBinding Foreground}"/>
                         <ctl:Icon Kind="ChevronDown" Size="12" Foreground="{DynamicResource FlMuted}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"/>
                         <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True"
