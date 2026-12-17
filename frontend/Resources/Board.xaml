@@ -123,14 +123,18 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
+                    <!-- Padding TextBox застосовує сам усередині PART_ContentHost, тому тут його не дублюємо.
+                         Підказка стоїть у тих самих відступах + 2px, на які WPF зсуває курсор (#161). -->
                     <Border x:Name="Bd" Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
-                            CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            CornerRadius="8">
                         <Grid>
                             <ScrollViewer x:Name="PART_ContentHost"/>
-                            <TextBlock x:Name="Ph" Text="{TemplateBinding Tag}" Foreground="{DynamicResource FlMuted}"
-                                       IsHitTestVisible="False" Visibility="Collapsed"
-                                       VerticalAlignment="Top" TextWrapping="Wrap"/>
+                            <Grid Margin="{TemplateBinding Padding}" IsHitTestVisible="False">
+                                <TextBlock x:Name="Ph" Text="{TemplateBinding Tag}" Foreground="{DynamicResource FlMuted}"
+                                           Margin="2,0,2,0" Visibility="Collapsed"
+                                           VerticalAlignment="Top" TextWrapping="Wrap"/>
+                            </Grid>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -157,12 +161,14 @@
                 <ControlTemplate TargetType="TextBox">
                     <Border x:Name="Bd" Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
-                            CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            CornerRadius="8">
                         <Grid>
                             <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="Ph" Text="{TemplateBinding Tag}" Foreground="{DynamicResource FlMuted}"
-                                       IsHitTestVisible="False" Visibility="Collapsed"
-                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <Grid Margin="{TemplateBinding Padding}" IsHitTestVisible="False">
+                                <TextBlock x:Name="Ph" Text="{TemplateBinding Tag}" Foreground="{DynamicResource FlMuted}"
+                                           Margin="2,0,2,0" Visibility="Collapsed"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </Grid>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>

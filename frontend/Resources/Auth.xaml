@@ -28,16 +28,17 @@
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="{StaticResource StandardCornerRadius}">
-<Grid>
-                                                <Grid Margin="{TemplateBinding Padding}">
-                                <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+                        <!-- Padding TextBox застосовує сам усередині PART_ContentHost; відступ тут — лише для підказки (#161) -->
+                        <Grid>
+                            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+                            <Grid Margin="{TemplateBinding Padding}" IsHitTestVisible="False">
                                 <TextBlock x:Name="Placeholder"
                                            Text="{TemplateBinding Tag}"
+                                           Margin="2,0,2,0"
                                            FontFamily="{TemplateBinding FontFamily}"
                                            FontSize="{TemplateBinding FontSize}"
                                            Foreground="{DynamicResource FlMuted}"
                                            VerticalAlignment="Center"
-                                           IsHitTestVisible="False"
                                            Visibility="Collapsed"/>
                             </Grid>
                             <ctl:Icon Kind="{TemplateBinding ctl:FieldIcons.Leading}" Size="18" Foreground="{DynamicResource FlMuted}"
@@ -83,18 +84,18 @@
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="{StaticResource StandardCornerRadius}">
                         <Grid>
-                            <ScrollViewer x:Name="PART_ContentHost"
-                                          Margin="{TemplateBinding Padding}"
-                                          VerticalAlignment="Center"/>
-                            <TextBlock x:Name="Placeholder"
-                                       Text="{TemplateBinding Tag}"
-                                       Margin="{TemplateBinding Padding}"
-                                       FontFamily="{TemplateBinding FontFamily}"
-                                       FontSize="{TemplateBinding FontSize}"
-                                       Foreground="{DynamicResource FlMuted}"
-                                       VerticalAlignment="Center"
-                                       IsHitTestVisible="False"
-                                       Visibility="Collapsed"/>
+                            <!-- Padding PasswordBox застосовує сам усередині PART_ContentHost (#161) -->
+                            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+                            <Grid Margin="{TemplateBinding Padding}" IsHitTestVisible="False">
+                                <TextBlock x:Name="Placeholder"
+                                           Text="{TemplateBinding Tag}"
+                                           Margin="2,0,2,0"
+                                           FontFamily="{TemplateBinding FontFamily}"
+                                           FontSize="{TemplateBinding FontSize}"
+                                           Foreground="{DynamicResource FlMuted}"
+                                           VerticalAlignment="Center"
+                                           Visibility="Collapsed"/>
+                            </Grid>
                             <ctl:Icon Kind="{TemplateBinding ctl:FieldIcons.Leading}" Size="18" Foreground="{DynamicResource FlMuted}"
                                       HorizontalAlignment="Left" VerticalAlignment="Center" Margin="16,0,0,0"/>
                             <ctl:Icon Kind="{TemplateBinding ctl:FieldIcons.Trailing}" Size="18" Foreground="{DynamicResource FlMuted}"
