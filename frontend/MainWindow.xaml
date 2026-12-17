@@ -6,7 +6,7 @@
         xmlns:vm="clr-namespace:Frontend.ViewModels"
         xmlns:views="clr-namespace:Frontend.Views"
         mc:Ignorable="d"
-        Title="FocusLab" Height="700" Width="1000"
+        Title="FocusLab" Height="700" Width="1000" MinWidth="760" MinHeight="520"
         Background="{DynamicResource FlBg}">
     <ContentControl Content="{Binding Current}">
         <ContentControl.Resources>

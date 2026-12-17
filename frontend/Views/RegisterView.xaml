@@ -23,14 +23,13 @@
     </UserControl.Resources>
 
     <!-- Масштабування зі збереженням пропорцій макета -->
-    <Viewbox Stretch="Uniform">
-        <Grid Width="1440"
-              Height="900"
-              Background="{DynamicResource FlBg}">
+    <!-- Масштаб від висоти вікна, ширина — уся доступна, не менше 1200 логічних px (#161) -->
+    <ctl:AdaptiveScaleDecorator DesignHeight="900" MinDesignWidth="1200">
+        <Grid Background="{DynamicResource FlBg}">
 
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="560"/>
-                <ColumnDefinition Width="880"/>
+                <ColumnDefinition Width="560*"/>
+                <ColumnDefinition Width="880*"/>
             </Grid.ColumnDefinitions>
 
             <!-- ==================== ЛІВА ПАНЕЛЬ ==================== -->
@@ -245,5 +244,5 @@
             </Grid>
 
         </Grid>
-    </Viewbox>
+    </ctl:AdaptiveScaleDecorator>
 </UserControl>

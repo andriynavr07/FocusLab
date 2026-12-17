@@ -410,9 +410,11 @@
                 <ScrollViewer x:Name="BoardScroll"
                               Grid.Row="2"
                               VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled">
+                              HorizontalScrollBarVisibility="Auto">
 
-                    <ItemsControl ItemsSource="{Binding Columns}"
+                    <!-- MinWidth — ширина дошки на макеті 1440: у вузькому вікні колонки не стискаються,
+                         а дошка прокручується вбік (#161) -->
+                    <ItemsControl ItemsSource="{Binding Columns}" MinWidth="800"
                                   ItemTemplate="{StaticResource BoardColumnTemplate}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
