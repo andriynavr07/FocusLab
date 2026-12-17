@@ -28,7 +28,7 @@
         <Style x:Key="ValueChip" TargetType="Button" BasedOn="{StaticResource FlButton}">
             <Setter Property="Padding" Value="12,5"/>
             <Setter Property="FontSize" Value="13"/>
-            <Setter Property="ToolTip" Value="Натисніть, щоб змінити"/>
+            <Setter Property="ToolTip" Value="{loc:Translate Text=&quot;Натисніть, щоб змінити&quot;}"/>
         </Style>
 
         <!-- Акцентний колір -->

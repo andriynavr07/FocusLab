@@ -13,18 +13,24 @@ namespace Frontend.Services;
 public sealed class WindowsNotificationService : INotificationService
 {
     private readonly ILogger<WindowsNotificationService> _logger;
+    private readonly ILocalizer _localizer;
 
-    public WindowsNotificationService(ILogger<WindowsNotificationService> logger) => _logger = logger;
+    public WindowsNotificationService(ILogger<WindowsNotificationService> logger, ILocalizer? localizer = null)
+    {
+        _logger = logger;
+        _localizer = localizer ?? UiPreferences.Instance;
+    }
 
     public void NotifyIntervalCompleted(TimerPhase finished, TimerPhase next)
     {
-        // TODO: винести рядки в .resx разом з рештою локалізації.
         var (title, body) = (finished, next) switch
         {
             (TimerPhase.Focus, TimerPhase.LongBreak) => ("Фокус-сесію завершено", "Час для довгої перерви. Ви це заслужили!"),
             (TimerPhase.Focus, _) => ("Фокус-сесію завершено", "Час для короткої перерви."),
             _ => ("Перерва закінчилась", "Повертаємось до роботи.")
         };
+        title = _localizer.Translate(title);
+        body = _localizer.Translate(body);
 
         try
         {

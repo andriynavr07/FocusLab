@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using FocusLab.Application.Abstractions;
 using FocusLab.Application.Dto;
+using FocusLab.Application.Validation;
 using Frontend.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -29,6 +30,9 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
 
     private TaskRow? _selectedTask;
     private bool _isDetailsOpen;
+    private bool _isLinkInputOpen;
+    private string _newLinkUrl = string.Empty;
+    private string _linkError = string.Empty;
     private string _scheduleDateText = string.Empty;
     private IReadOnlyList<FocusSessionDto> _sessionsToday = Array.Empty<FocusSessionDto>();
     private int _focusMinutesToday;
@@ -65,10 +69,18 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
         _launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
         _store.Changed += OnStoreChanged;
         _timer.FocusSessionFinished += OnFocusSessionFinished;
+        _timer.PropertyChanged += OnTimerPropertyChanged;
+        _store.Attachments.Changed += OnAttachmentsChanged;
 
         CloseDetailsCommand = new RelayCommand(_ => IsDetailsOpen = false);
         AttachFileCommand = new RelayCommand(_ => AttachFile());
         AttachFolderCommand = new RelayCommand(_ => AttachFolder());
+        AttachLinkCommand = new RelayCommand(_ => AttachLink());
+        ToggleLinkInputCommand = new RelayCommand(_ =>
+        {
+            if (IsLinkInputOpen) CloseLinkInput();
+            else IsLinkInputOpen = true;
+        });
         RemoveAttachmentCommand = new RelayCommand(p => RemoveAttachment(p as AttachmentItem));
         OpenAttachmentCommand = new RelayCommand(p => OpenAttachment(p as AttachmentItem));
         StartTaskFocusCommand = new RelayCommand(_ =>
@@ -145,6 +157,23 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
     public string[] PriorityFilters => PriorityFilterTexts.Select(Localizer.Translate).ToArray();
     public event Action<TaskRow>? EditTaskRequested;
     public TimerViewModel Timer => _timer;
+
+    /// <summary>Підпис кнопки «Фокус N хв»: тривалість береться з поточних налаштувань таймера (#138).</summary>
+    public string StartTaskFocusText => Localizer.IsEnglish
+        ? $"Focus for {_timer.WorkText}"
+        : $"Фокус {_timer.WorkText}";
+
+    private void OnAttachmentsChanged(int taskId)
+    {
+        foreach (var task in Columns.SelectMany(column => column.Tasks).Where(t => t.Row.Id == taskId))
+            task.RefreshResources();
+    }
+
+    private void OnTimerPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(TimerViewModel.WorkText))
+            OnPropertyChanged(nameof(StartTaskFocusText));
+    }
     public int TotalTaskCount => Columns.Sum(column => column.Tasks.Count);
 
     public TaskRow? SelectedTask
@@ -152,7 +181,8 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
         get => _selectedTask;
         private set
         {
-            SetField(ref _selectedTask, value);
+            if (SetField(ref _selectedTask, value))
+                CloseLinkInput();
         }
     }
 
@@ -167,6 +197,8 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
 
     public ICommand AttachFileCommand { get; }
     public ICommand AttachFolderCommand { get; }
+    public ICommand AttachLinkCommand { get; }
+    public ICommand ToggleLinkInputCommand { get; }
     public ICommand RemoveAttachmentCommand { get; }
     public ICommand OpenAttachmentCommand { get; }
 
@@ -243,6 +275,67 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
         LoadAttachments();
     }
 
+    /// <summary>Поле введення посилання під кнопками вкладень (#134).</summary>
+    public bool IsLinkInputOpen { get => _isLinkInputOpen; private set => SetField(ref _isLinkInputOpen, value); }
+
+    public string NewLinkUrl
+    {
+        get => _newLinkUrl;
+        set
+        {
+            if (SetField(ref _newLinkUrl, value ?? string.Empty))
+                LinkError = string.Empty;
+        }
+    }
+
+    public string LinkError { get => _linkError; private set => SetField(ref _linkError, value); }
+
+    /// <summary>Додає посилання до вибраної задачі; адресу перевіряє <c>InputValidation.ValidateWebLink</c> (лише http/https).</summary>
+    private void AttachLink()
+    {
+        if (SelectedTask is not { Id: not 0 } task) return;
+
+        var url = NewLinkUrl.Trim();
+        if (AttachmentValidator.Validate(AttachmentKind.Link, url) is { } error)
+        {
+            LinkError = Localizer.Translate(error);
+            return;
+        }
+
+        try
+        {
+            _store.Attachments.Add(new TaskAttachment
+            {
+                TaskId = task.Id,
+                Kind = AttachmentKind.Link,
+                Name = LinkName(url),
+                Target = url
+            });
+        }
+        catch (ArgumentException ex)
+        {
+            // Валідатор сховища суворіший за перевірку вище (наприклад, довжина назви): показуємо його текст.
+            LinkError = Localizer.Translate(ex.Message);
+            return;
+        }
+
+        CloseLinkInput();
+        LoadAttachments();
+    }
+
+    private static string LinkName(string url)
+    {
+        var name = Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.Host : url;
+        return name.Length > InputLimits.MaxAttachmentNameLength ? name[..InputLimits.MaxAttachmentNameLength] : name;
+    }
+
+    private void CloseLinkInput()
+    {
+        IsLinkInputOpen = false;
+        NewLinkUrl = string.Empty;
+        LinkError = string.Empty;
+    }
+
     private void RemoveAttachment(AttachmentItem? item)
     {
         if (item is null) return;
@@ -314,6 +407,7 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
     {
         OnPropertyChanged(nameof(PriorityFilters));
         OnPropertyChanged(nameof(SelectedPriorityFilter));
+        OnPropertyChanged(nameof(StartTaskFocusText));
         foreach (var statistic in Statistics)
             statistic.RefreshLanguage();
         foreach (var column in Columns)
@@ -548,6 +642,8 @@ public class DashboardViewModel : PageViewModelBase, IDisposable
         _activityDebounce.Stop();
         _store.Changed -= OnStoreChanged;
         _timer.FocusSessionFinished -= OnFocusSessionFinished;
+        _timer.PropertyChanged -= OnTimerPropertyChanged;
+        _store.Attachments.Changed -= OnAttachmentsChanged;
     }
 }
 
@@ -567,7 +663,7 @@ public class DashboardColumn(string title, string status, IEnumerable<DashboardT
     public bool IsDragOver { get => _isDragOver; set => SetField(ref _isDragOver, value); }
 }
 
-public class DashboardTask(ILocalizer localizer, TaskRow task, ICommand openCommand, ICommand focusCommand)
+public class DashboardTask(ILocalizer localizer, TaskRow task, ICommand openCommand, ICommand focusCommand) : BoardBase
 {
     public TaskRow Row { get; } = task;
     public string Priority => Row.PriorityLabel;
@@ -579,6 +675,9 @@ public class DashboardTask(ILocalizer localizer, TaskRow task, ICommand openComm
     public bool IsCompleted => Row.IsDone;
     public bool IsOverdue => Row.IsOverdue;
     public int ResourceCount => Row.ResourceCount;
+
+    /// <summary>Картка читає кількість вкладень з рядка; після зміни вкладень оновлюємо лише лічильник (#135).</summary>
+    public void RefreshResources() => OnPropertyChanged(nameof(ResourceCount));
     public ICommand OpenCommand { get; } = openCommand;
     public ICommand FocusCommand { get; } = focusCommand;
 }

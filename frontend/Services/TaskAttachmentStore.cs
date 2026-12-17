@@ -45,6 +45,9 @@ public sealed class TaskAttachmentStore
         _logger = logger ?? NullLogger<TaskAttachmentStore>.Instance;
     }
 
+    /// <summary>Спрацьовує після зміни списку вкладень задачі; параметр — Id задачі (#135).</summary>
+    public event Action<int>? Changed;
+
     public IReadOnlyList<TaskAttachment> GetFor(int taskId)
         => Items().Where(a => a.TaskId == taskId).OrderBy(a => a.AddedAt).ToList();
 
@@ -56,18 +59,27 @@ public sealed class TaskAttachmentStore
 
         Items().Add(attachment);
         Save();
+        Changed?.Invoke(attachment.TaskId);
     }
 
     public void Remove(Guid id)
     {
+        var taskId = Items().FirstOrDefault(a => a.Id == id)?.TaskId;
         if (Items().RemoveAll(a => a.Id == id) > 0)
+        {
             Save();
+            if (taskId is { } owner)
+                Changed?.Invoke(owner);
+        }
     }
 
     public void RemoveForTask(int taskId)
     {
         if (Items().RemoveAll(a => a.TaskId == taskId) > 0)
+        {
             Save();
+            Changed?.Invoke(taskId);
+        }
     }
 
     private List<TaskAttachment> Items()
